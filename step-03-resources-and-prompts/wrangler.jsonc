@@ -1,0 +1,19 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-03",
+	"main": "src/index.ts",
+	// Set to the day this step was created. No nodejs_compat flag: Node.js
+	// compatibility is on by default for dates from 2026-08-04.
+	"compatibility_date": "2026-11-29",
+	// The notes live in Workers KV, not in the Worker's memory, because
+	// Cloudflare may answer each request from a different copy of the Worker.
+	// `wrangler dev` and the tests use a local KV, so the id only matters on
+	// deploy. Replace it with the id `wrangler kv namespace create NOTES` prints.
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			"id": "670a766c881548348c38b53339a6f208"
+		}
+	]
+}
