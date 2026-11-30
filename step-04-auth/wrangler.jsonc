@@ -1,0 +1,41 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-04",
+	"main": "src/index.ts",
+	// Font files for the sign-in pages are bundled as raw bytes (see src/fonts.ts).
+	"rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
+	// Set to the day this step was created. No nodejs_compat flag: Node.js
+	// compatibility is on by default for dates from 2026-08-04.
+	"compatibility_date": "2026-11-30",
+	// Serve on the workers.dev URL that NOTES.md and the token audience use,
+	// and no per-version preview URLs (they would be another, unlisted copy of
+	// the auth server). Set explicitly so Wrangler stops warning about defaults.
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		// The public origin of this Worker. Tokens are issued by and for this
+		// URL, so it must match where clients connect. `.dev.vars` overrides it
+		// with http://localhost:8787 for `wrangler dev`.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-04.ayeshamughal2162.workers.dev"
+	},
+	// Notes stay in Workers KV, keyed by company and user from this step on.
+	// Step 4 gets its own namespace so it can't touch an earlier step's notes:
+	// this is its own NOTES_STEP_04 namespace (binding name stays NOTES).
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			"id": "04a135c3cdb341659a4a8b58443d83de"
+		}
+	],
+	// D1 holds auth data only: users, sessions, companies, members, OAuth
+	// clients and tokens.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-04-auth",
+			"database_id": "b55f15fa-13aa-4ab0-b4d2-e128c498154c",
+			"migrations_dir": "migrations"
+		}
+	]
+}
