@@ -1,0 +1,38 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-05",
+	"main": "src/index.ts",
+	// Font files for the sign-in pages are bundled as raw bytes (see src/fonts.ts).
+	"rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
+	// Set to the day this step was created. No nodejs_compat flag: Node.js
+	// compatibility is on by default for dates from 2026-08-04.
+	"compatibility_date": "2026-12-01",
+	// Serve on the workers.dev URL that NOTES.md and the token audience use,
+	// and no per-version preview URLs (they would be another, unlisted copy of
+	// the auth server).
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		// The public origin of this Worker. Tokens are issued by and for this
+		// URL, so it must match where clients connect. `.dev.vars` overrides it
+		// with http://localhost:8787 for `wrangler dev`.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-05.ayeshamughal2162.workers.dev"
+	},
+	// Secrets, set with `wrangler secret put` and never committed:
+	// - BETTER_AUTH_SECRET: signs sessions and encrypts the JWT key.
+	// - DATABASE_URL: the Neon connection string for this step's branch (step-05).
+	//
+	// D1 holds auth data only: users, sessions, companies, members, OAuth
+	// clients and tokens. Business data now lives in Neon. Step 5 gets its own
+	// D1 database, so it can never change step 4's users while step 4 is graded.
+	// The KV notes namespace from steps 2 to 4 is gone with the notes tools.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-05-auth",
+			"database_id": "68b358b5-bf3b-4ee5-85da-68fdfb31758b",
+			"migrations_dir": "migrations"
+		}
+	]
+}

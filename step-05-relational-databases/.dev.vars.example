@@ -1,0 +1,9 @@
+# Copy to .dev.vars for `wrangler dev`, the tests and the db: scripts.
+# Never commit .dev.vars.
+# Generate a secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+BETTER_AUTH_URL=http://localhost:8787
+# The Neon connection string for your step-05-dev branch (Neon console:
+# Connect, pooled connection). Production uses the step-05 branch, set with
+# `npx wrangler secret put DATABASE_URL`.
+DATABASE_URL=postgresql://user:password@ep-example-123456-pooler.region.aws.neon.tech/neondb?sslmode=require
