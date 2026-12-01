@@ -1,0 +1,50 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	// Font files for the sign-in pages are bundled as raw bytes (see src/fonts.ts).
+	"rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
+	// Set to the day this step was created. No nodejs_compat flag: Node.js
+	// compatibility is on by default for dates from 2026-08-04.
+	"compatibility_date": "2026-12-01",
+	// Serve on the workers.dev URL that NOTES.md and the token audience use,
+	// and no per-version preview URLs (they would be another, unlisted copy of
+	// the auth server).
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		// The public origin of this Worker. Tokens are issued by and for this
+		// URL, so it must match where clients connect. `.dev.vars` overrides it
+		// with http://localhost:8787 for `wrangler dev`.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.ayeshamughal2162.workers.dev"
+	},
+	// Secrets, set with `wrangler secret put` and never committed:
+	// - BETTER_AUTH_SECRET: signs sessions and encrypts the JWT key.
+	//
+	// D1 holds auth data only: users, sessions, companies, members, OAuth
+	// clients and tokens. Business data now lives in Neon. Step 6 gets its own
+	// D1 database, so it can never change step 5's users while step 5 is graded.
+	// The KV notes namespace from steps 2 to 4 is gone with the notes tools.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "d39ba429-e533-45d9-9a9c-3d0aa2a694ac",
+			"migrations_dir": "migrations"
+		}
+	],
+	// The Worker reaches Neon only through Hyperdrive, as the stockroom_app
+	// connector role on the step-06 branch. Hyperdrive pools connections near
+	// Neon, so each request's connect is cheap. Query caching is OFF for this
+	// config (created with --caching-disabled): a cache keyed on the SQL text
+	// can't see app.tenant_id, so it could answer one company with another
+	// company's cached rows. Locally, `npm run dev` points this binding at
+	// APP_DATABASE_URL from .dev.vars instead.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "2350f35668ab4900bce9b7b2aae8c09f"
+		}
+	]
+}

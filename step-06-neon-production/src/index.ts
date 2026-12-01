@@ -1,0 +1,70 @@
+import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpHandler } from "agents/mcp/server";
+import { getAuth } from "./auth";
+import { AUTH_BASE_PATH } from "./auth-config";
+import { handleFont } from "./fonts";
+import { handlePage } from "./pages";
+import { createServer } from "./server";
+import { resolveTenant, TenantError, tenantAuthInfo, tenantFromAuthInfo } from "./tenant";
+
+// Created once, when the Worker starts. The handler holds no request data:
+// it calls the factory for every request with that request's verified
+// tenant, so each request gets its own McpServer scoped to one user.
+const handler = createMcpHandler((ctx) => createServer(tenantFromAuthInfo(ctx.authInfo)), {
+  route: "/mcp",
+  // Clients on pre-2026-07-28 protocol versions get a fresh server per POST
+  // and no session, so older Claude or ChatGPT builds can still connect.
+  legacy: "stateless",
+});
+
+// Wraps /mcp: no valid token, no MCP. requireMcpAuth checks the token's
+// signature against our own JWKS, its issuer, its audience (this /mcp URL)
+// and expiry. A missing or bad token gets a 401 whose WWW-Authenticate
+// header points to our protected-resource metadata, which is how Claude and
+// ChatGPT discover where to sign the user in.
+let protectedMcp: ((request: Request) => Promise<Response>) | null = null;
+
+function getProtectedMcp(env: Env): (request: Request) => Promise<Response> {
+  protectedMcp ??= requireMcpAuth(
+    getAuth(),
+    async (request, claims) => {
+      let tenant;
+      try {
+        tenant = await resolveTenant(env.AUTH_DB, claims);
+      } catch (error) {
+        if (error instanceof TenantError) return jsonRpcError(error.status, error.message);
+        throw error;
+      }
+      const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+      return handler.fetch(request, { authInfo: tenantAuthInfo(token, claims, tenant) });
+    },
+    { resource: `${env.BETTER_AUTH_URL}/mcp`, issuer: `${env.BETTER_AUTH_URL}${AUTH_BASE_PATH}` },
+  );
+  return protectedMcp;
+}
+
+function jsonRpcError(status: 401 | 403, message: string): Response {
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message } }, { status });
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === "/mcp") return getProtectedMcp(env)(request);
+
+    // Better Auth serves its API under /api/auth, plus the discovery
+    // documents clients fetch from the root (/.well-known/...).
+    if (pathname.startsWith(`${AUTH_BASE_PATH}/`) || pathname.startsWith("/.well-known/")) {
+      return getAuth().handler(request);
+    }
+
+    const font = handleFont(request);
+    if (font) return font;
+
+    const page = await handlePage(request, env);
+    if (page) return page;
+
+    return new Response("Not found", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;
