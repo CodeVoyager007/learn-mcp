@@ -1,0 +1,17 @@
+{
+  "about": "The retrieval question set (book lesson 19.16). Twelve questions in a user's own words, six per company: five the policies answer and one they don't. `set` is the company's policy set (standard = the shared-tier company, wholesale = the enterprise company). `expect` is the passage that must be in the top three, or \"abstain\". Lines are lines in src/policy-data.ts documents (line 1 is the title).",
+  "questions": [
+    { "id": "std-1", "set": "standard", "question": "Can I give a brand new shop 8% off the very first order they place with us?", "expect": { "document": "discounts", "line": 6 } },
+    { "id": "std-2", "set": "standard", "question": "A shop opened a pack of tea and now wants to send it back. Is that allowed?", "expect": { "document": "returns", "line": 4 } },
+    { "id": "std-3", "set": "standard", "question": "If a buyer still hasn't paid their bill after a month, can they keep ordering on account?", "expect": { "document": "credit-terms", "line": 5 } },
+    { "id": "std-4", "set": "standard", "question": "Who has to sign off if I want to knock 8% off a big order?", "expect": { "document": "discounts", "line": 4 } },
+    { "id": "std-5", "set": "standard", "question": "Can I mark down the sunflower oil for a loyal client?", "expect": { "document": "discounts", "line": 7 } },
+    { "id": "std-6", "set": "standard", "question": "What's the wifi password at the Lahore warehouse?", "expect": "abstain" },
+    { "id": "whl-1", "set": "wholesale", "question": "What is the biggest price cut we are ever allowed to give?", "expect": { "document": "discounts", "line": 5 } },
+    { "id": "whl-2", "set": "wholesale", "question": "How does the customer get their money back after a return?", "expect": { "document": "returns", "line": 6 } },
+    { "id": "whl-3", "set": "wholesale", "question": "Who pays the courier when goods are sent back to us?", "expect": { "document": "returns", "line": 7 } },
+    { "id": "whl-4", "set": "wholesale", "question": "How many cash orders does a new shop need before it can buy now and pay later?", "expect": { "document": "credit-terms", "line": 4 } },
+    { "id": "whl-5", "set": "wholesale", "question": "We got rotten stock in yesterday's delivery. How soon do we have to complain?", "expect": { "document": "returns", "line": 5 } },
+    { "id": "whl-6", "set": "wholesale", "question": "Can you recommend a good biryani recipe for Eid?", "expect": "abstain" }
+  ]
+}
