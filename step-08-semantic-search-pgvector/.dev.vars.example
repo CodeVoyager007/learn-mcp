@@ -1,0 +1,22 @@
+# Copy to .dev.vars for `npm run dev`, the tests and the db: scripts.
+# Never commit .dev.vars.
+# Generate a secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+BETTER_AUTH_URL=http://localhost:8787
+# The OWNER role on your step-08-dev branch (Neon console: Connect, direct
+# connection). Only the migration and seed scripts and the test setup use it.
+OWNER_DATABASE_URL=postgresql://neondb_owner:password@ep-example-123456.region.aws.neon.tech/neondb?sslmode=require
+# The stockroom_app CONNECTOR role on the same branch. `npm run db:connector`
+# sets its password and writes this line for you. The Worker uses it, as the
+# local stand-in for Hyperdrive.
+APP_DATABASE_URL=postgresql://stockroom_app:password@ep-example-123456.region.aws.neon.tech/neondb?sslmode=require
+# Step 7: the dedicated enterprise database, the step-08-dev branch of the
+# learn-mcp-enterprise Neon project. Same two roles as above.
+# `npm run db:connector -- --db enterprise` writes ENTERPRISE_APP_DATABASE_URL.
+ENTERPRISE_OWNER_DATABASE_URL=postgresql://neondb_owner:password@ep-example-654321.region.aws.neon.tech/neondb?sslmode=require
+ENTERPRISE_APP_DATABASE_URL=postgresql://stockroom_app:password@ep-example-654321.region.aws.neon.tech/neondb?sslmode=require
+
+# Step 8: your Cloudflare account id (wrangler whoami), used by `npm run embed`
+# and `npm run eval:retrieval` to call Workers AI from Node. The token comes
+# from your wrangler login at run time and is never written to a file.
+CF_ACCOUNT_ID=your-account-id
