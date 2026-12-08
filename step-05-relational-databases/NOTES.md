@@ -1,6 +1,6 @@
-# Step 05 notes: relational databases and normal forms with Neon
-
 **Live `/mcp` URL:** https://learn-mcp-step-05.ayeshamughal2162.workers.dev/mcp
+
+# Step 05 notes: relational databases and normal forms with Neon
 
 ## What this step adds
 
@@ -169,3 +169,9 @@ npm test                                # needs DATABASE_URL (step-05-dev)
 3. "Show monthly revenue for 2026 and tell me which month was strongest."
 4. "Which product categories bring in the most revenue, and how much tax is that?"
 5. "Why did the old spreadsheet give Karachi Foods two different cities?"
+
+## Reflection
+
+- What I learned: normal forms are easier to understand as anomalies you can demonstrate than as definitions, and a model only reads a tool's text content; rows hidden in `structuredContent` are invisible to it.
+- What was hard, and how I got past it: Claude called the right tool with the right dates but answered "the tool only handed back a row count" because the rows were only in `structuredContent`. I put the rows in the text as well, added a test that the text names a customer, and redeployed.
+- What I will learn next on my own: how to make the database enforce the company on its own, instead of relying only on our SQL filters.
