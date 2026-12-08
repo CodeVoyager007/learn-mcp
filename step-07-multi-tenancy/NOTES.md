@@ -1,6 +1,6 @@
-# Step 07 notes: multi-tenant MCP server
-
 **Live `/mcp` URL:** https://learn-mcp-step-07.ayeshamughal2162.workers.dev/mcp (deployed 2026-12-01)
+
+# Step 07 notes: multi-tenant MCP server
 
 ## What this step adds
 
@@ -97,3 +97,9 @@ Both screenshots are collages of cropped, zoomed screenshots, with the browser a
 - **Company life cycle.** In Claude, `invite_member` returned a one-time accept link for my second account, and the accept page said "You're in" for that email. Reconnecting in ChatGPT showed the company picker (Member of AYESHA MUGHAL's company, Admin of Aish Mughal's company). After choosing the shared company, `list_my_companies` marked it as current with the role Member, and "Change the currency to GBP" was refused with 403 Forbidden. Both collages include these screens.
 - **Isolation check in Claude:** "Create an order for customer 999999" answered "Customer 999999 not found", the same answer another company's customer gets.
 - The first attempt failed on every settings call, because migration 0008 had reached only the dev branches. I applied it to both deployed `step-07` branches, and the retry worked.
+
+## Reflection
+
+- What I learned: multi-tenancy is a chain of fail-closed choices: a company with no registry row is refused, binding names are restricted, and only the owner can set a tier. A cache can be used for display, never for an access decision.
+- What was hard, and how I got past it: the first deployed settings test failed everywhere because migration 0008 had reached only the dev branches. Applying it to both deployed `step-07` branches fixed it, and it taught me to check every database a request can reach, not just the one I was testing.
+- What I will learn next on my own: how to add semantic search on top of this routing without returning another company's policy text.
