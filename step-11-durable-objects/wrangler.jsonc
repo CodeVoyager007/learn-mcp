@@ -1,0 +1,115 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// The Worker's name. It becomes part of the public URL:
+	// https://learn-mcp-step-11.<your-subdomain>.workers.dev
+	"name": "learn-mcp-step-11",
+	"main": "src/index.ts",
+	// The day this step was created. Node.js compatibility is on by default
+	// for dates from 2026-08-04, so there is no nodejs_compat flag.
+	"compatibility_date": "2026-11-30",
+	// Plain settings (not secrets). BETTER_AUTH_URL is this Worker's public
+	// address: the token issuer and the MCP resource are built from it.
+	// .dev.vars overrides it with http://localhost:8787 for local work.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-11.ayeshamughal2162.workers.dev",
+		// Step 08: which embedder the Worker uses. "workers-ai" = bge-m3 through
+		// the AI binding below. The tests set "test" (vitest.config.ts).
+		"EMBEDDINGS": "workers-ai"
+	},
+	// Step 08: Workers AI, for embeddings (@cf/baai/bge-m3, 1,024 numbers per
+	// text). There is no local model: npm run dev calls the real one on your
+	// Cloudflare account (you must be logged in to wrangler), which uses a few
+	// of the 10,000 free neurons a day.
+	// "remote": true just says so out loud (and silences Wrangler's warning).
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	// The React pages (web/, built by Vite into static assets). Paths the
+	// Worker owns run the Worker first; everything else is a page, and an
+	// unknown path gets index.html so /sign-in, /select-company and /consent
+	// all load the same small app.
+	"assets": {
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/mcp", "/api/*", "/.well-known/*"]
+	},
+	"observability": {
+		"enabled": true
+	},
+	// The sales database: Neon Postgres, reached through Hyperdrive, which
+	// keeps a pool of warm connections to Neon near the Worker. The code reads
+	// env.HYPERDRIVE.connectionString and connects with pg as usual.
+	// - id: the Hyperdrive config made with
+	//     npx wrangler hyperdrive create learn-mcp-step-07-sales --caching-disabled --connection-string="..."
+	//   pointing at the step-07 Neon branch's DIRECT address (not -pooler), as
+	//   the stockroom_app role. Not a secret: the password stays in Cloudflare.
+	//   Caching is OFF: a cached answer is keyed on the SQL text and its
+	//   parameters, and the company is set by set_config earlier in the same
+	//   transaction, so a cache could hand one company another's result.
+	// - localConnectionString: what npm run dev uses instead (no pool, no
+	//   cache): the local Postgres, as the same stockroom_app role, so local
+	//   runs obey row-level security exactly like production. The password is a
+	//   placeholder Wrangler insists on: the local Postgres trusts connections
+	//   from this computer and never checks it, and the role has none. To point it at a
+	//   Neon dev branch instead, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+	//   in .env (git ignores it), which wins over this line.
+	// Steps 08 to 11 reuse the two Hyperdrive configs and the KV namespace
+	// made for step 10, on purpose: those steps are no longer graded, and
+	// pointing every later step at the same Neon databases keeps the free
+	// plan's config limit in reach. Only D1 (auth) is new per step, which is
+	// what keeps each step's sign-ins separate.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "afb8a693d1b54577836236aa327d0501",
+			"localConnectionString": "postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step11_dev"
+		},
+		// Step 07, the enterprise tier: one dedicated database per enterprise
+		// company, each a separate Neon database with its own Hyperdrive config
+		// (caching off, as stockroom_app, DIRECT address). The binding name is
+		// HYPERDRIVE_<NAME>, and the D1 tenant registry maps the company to it.
+		// Indus Retail is the demo enterprise company (Stockroom's large retailer).
+		//   npx wrangler hyperdrive create learn-mcp-step-10-indus --caching-disabled --connection-string="..."
+		// Onboarding another enterprise company = another entry here + a deploy.
+		{
+			"binding": "HYPERDRIVE_INDUS",
+			"id": "f0c214458ce74842b5c44151fd064397",
+			"localConnectionString": "postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step11_indus_dev"
+		}
+	],
+	// Step 07: a cache of each company's settings (the source of truth is the
+	// company_settings table in Postgres). Keys are built only by
+	// tenantKey(ctx, ...), so every key starts with org:<orgId>:. The id is
+	// not a secret.
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS_CACHE",
+			"id": "43c9b13c1c93484d95e0ae37993e79ab"
+		}
+	],
+	// Step 11: per-user state (draft order, write limit), one Durable Object
+	// per signed-in person in one company, named org:<orgId>:user:<userId>
+	// (src/user-state.ts). The class is defined and exported by this same
+	// Worker (src/index.ts), so it runs right next to /mcp.
+	"durable_objects": {
+		"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+	},
+	// A Durable Object class is created through a migration, like a table.
+	// new_sqlite_classes = the SQLite-backed kind: each object gets its own
+	// private SQLite database (the only kind on the free plan, and the one
+	// Cloudflare recommends for every new class). Tags are applied once, in
+	// order; never edit or remove a tag that has been deployed.
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+	// DB is the name the code uses (env.DB). D1 holds ONLY auth data here:
+	// users, sessions, companies, members, OAuth clients, tokens and consents.
+	// Business data goes to Neon from step 5. The id is not a secret.
+	// migrations_dir is where `wrangler d1 migrations apply` looks for SQL files.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-11-auth",
+			"database_id": "0f79229b-80d4-430d-9289-02b367209e58",
+			"migrations_dir": "migrations"
+		}
+	]
+}
