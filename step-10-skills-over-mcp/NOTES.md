@@ -1,4 +1,5 @@
 Live MCP URL: https://learn-mcp-step-10.ayeshamughal2162.workers.dev/mcp
+Project defence video: https://drive.google.com/file/d/1m3lP956CD-r_6Vqj5zHBKLA5N5376U5W/view?usp=sharing
 
 # Step 10 notes: Skills over MCP
 
@@ -57,7 +58,9 @@ The dedicated Indus company (target PKR 12,000,000) is covered by the automated 
 
 ## Defence
 
-TODO: add the video link (up to five minutes: it works; one tool end to end; one tenant-isolation decision; one change I made).
+Project defence video: https://drive.google.com/file/d/1m3lP956CD-r_6Vqj5zHBKLA5N5376U5W/view?usp=sharing
+
+Covers: it works (monthly review with the playbook's sign-off rules), one tool end to end (`update_company_playbook`), one tenant-isolation decision (skills built per company, private cache, forced RLS), and one change I made (playbook lines rendered as quoted data under a fixed heading).
 
 ## Reflection
 
