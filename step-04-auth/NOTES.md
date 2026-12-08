@@ -1,8 +1,8 @@
-# Step 04 notes: auth with Better Auth and D1
-
 **Live `/mcp` URL:** https://learn-mcp-step-04.ayeshamughal2162.workers.dev/mcp
 
-**Defence video:** _link goes here_
+# Step 04 notes: auth with Better Auth and D1
+
+**Defence video:** [Step 04 defence recording](https://drive.google.com/file/d/1RC48urO_ex8AcrXQ7eUsUUbtTOsnW84f/view?usp=drive_link)
 
 ## What this step adds
 
@@ -63,3 +63,9 @@ npm test
 ```
 
 `npm run auth:schema` regenerates `migrations/0001_better_auth.sql` after changing Better Auth plugins.
+
+## Reflection
+
+- What I learned: the company has to come from the verified token and be checked against membership on every request. A role stored in the token is not enough, because a demotion has to take effect on the next call.
+- What was hard, and how I got past it: I scoped the tools first and only later noticed that `note://{id}` still read KV by id, so anyone with an id could read another company's note as a resource. Moving the resource through the same tenant store and adding a test closed the hole. I also removed the list-changed notification, because unscoped it announced one company's changes to every other listener.
+- What I will learn next on my own: how to model the sales data properly in Postgres, since notes in KV were only a stand-in for real business data.
