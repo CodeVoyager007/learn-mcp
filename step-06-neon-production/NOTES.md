@@ -1,6 +1,6 @@
-# Step 06 notes: production data tools on Neon
-
 **Live `/mcp` URL:** https://learn-mcp-step-06.ayeshamughal2162.workers.dev/mcp
+
+# Step 06 notes: production data tools on Neon
 
 ## What this step adds
 
@@ -112,3 +112,9 @@ npm test
 5. "Who are my top 5 customers by revenue, and what is my average order value?"
 6. "Create an order for Karachi Foods: 3 x RICE-5 and 2 x OIL-5." (It should confirm first, then show an SO- number and the total.) Then: "Show my latest order" to see it at the top.
 7. Isolation check: "Create an order for customer 999999 with 1 x RICE-5." It should answer "Customer 999999 not found", the same answer you would get for another company's customer.
+
+## Reflection
+
+- What I learned: row-level security only helps if it fails closed and the role the Worker uses cannot bypass it; a cache keyed on SQL text cannot see the tenant, so caching has to be off.
+- What was hard, and how I got past it: I had to create the connector role in SQL rather than in the Neon console, because console and neonctl roles join `neon_superuser` and carry `BYPASSRLS`. Then I planted three bugs (a missing company filter, `WITH CHECK (true)`, and a query outside `forTenant`) and watched which tests caught each one.
+- What I will learn next on my own: how one server can route different companies to different databases without letting a registry row point one company at another's.
