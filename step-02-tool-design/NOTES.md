@@ -1,6 +1,6 @@
-# Step 02 notes
-
 **Live MCP URL:** https://learn-mcp-step-02.ayeshamughal2162.workers.dev/mcp
+
+# Step 02 notes
 
 The step 1 server, refactored into four account-notes tools for Stockroom's sales reps: `list_notes`, `get_note`, `create_note` and `delete_note`. The notes live in Workers KV.
 
@@ -67,3 +67,9 @@ Screenshots: `claude.png` and `chatgpt.png`.
 - **ChatGPT** picked the right tool for prompts 1 to 4 with no mention. Prompt 5 ("Remind me to...") went to ChatGPT's own built-in reminders, not `create_note`. It only used `create_note` after I named the connector (`@StockRoom Step 02`). The lesson: a description competes with the host's own built-in features, not just with my other tools, and "remind me" is a phrase ChatGPT claims for itself.
 - **ChatGPT deleted without asking** on prompt 4. `destructiveHint` is only a hint, and each host decides what to do with it. A confirmation the server can rely on comes later, with elicitation in step 16.
 - **ChatGPT showed fields I don't store.** Its cards had "Contact: Ali" and "Deadline: Friday, 4 December 2026", which the model inferred from the note body. The tool only returns account, title, body, kind and createdAt. It's a reminder that what the host shows is the model's reading of the result, not the result itself.
+
+## Reflection
+
+- What I learned: the model chooses a tool only from its name, description and schema, and annotations are what let a host tell a harmless read from a delete. A good error message is part of the interface, not an afterthought.
+- What was hard, and how I got past it: ChatGPT ignored "remind me to..." and used its own reminders until I named the connector, and it deleted a note without asking even though `delete_note` is marked destructive. I could fix our side with clearer names, one action per tool and next-step errors, but the host still decides whether to confirm, which I had to accept for now.
+- What I will learn next on my own: how resources and prompts differ from tools, and when each one is the right primitive.
