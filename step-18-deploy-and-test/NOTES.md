@@ -1,5 +1,8 @@
 Production MCP URL: https://learn-mcp-step-18.ayeshamughal2162c.workers.dev/mcp
 Staging MCP URL: https://learn-mcp-step-18-staging.ayeshamughal2162c.workers.dev/mcp
+Project defence video: https://drive.google.com/file/d/1u0gAuInW6CQUQ7E_BrPMJJTI1yP3UdU3/view?usp=sharing
+
+CI: the test job runs on every push. The staging deploy job needs Cloudflare and Neon secrets in the repo, which I kept out of GitHub; staging was deployed by hand and is live at the staging URL above.
 
 # Step 18 notes: deploying and testing on claude.ai, Claude Desktop and ChatGPT
 
@@ -112,6 +115,12 @@ The cross-tenant suite against the staging Neon test databases, through the conn
 source ~/.cf/ct-env.sh
 npx vitest run test/tenancy/cross-tenant.test.ts --testTimeout=120000 --hookTimeout=120000
 ```
+
+## Defence
+
+Project defence video: https://drive.google.com/file/d/1u0gAuInW6CQUQ7E_BrPMJJTI1yP3UdU3/view?usp=sharing
+
+Covers: it works (a sales question and the latest orders on the production Worker), one tool end to end (`list_orders`: schema, token and membership, tenant route, `org_id = $1` plus RLS), one tenant-isolation decision (staging and production share no resources; the cross-tenant suite passes on staging), and one change I made (the staging seed used production's company id; fixed to staging's own).
 
 ## Reflection
 
