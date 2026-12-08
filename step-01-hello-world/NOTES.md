@@ -1,6 +1,6 @@
-# Step 01 notes
-
 **Live MCP URL:** https://learn-mcp-step-01.ayeshamughal2162.workers.dev/mcp
+
+# Step 01 notes
 
 A minimal remote MCP server on Cloudflare Workers with two tools, `greet` and `get_time`. There's no auth yet, so anyone with the URL can call these harmless, read-only tools.
 
@@ -46,3 +46,9 @@ The race alone would still pass with one shared server, because `greet` keeps no
 
 - **Claude (claude.ai, Free plan):** custom connector with no sign-in. `greet` returned the welcome text. See `claude.png`.
 - **ChatGPT (Free plan):** custom MCP server at chatgpt.com/plugins, no authentication. `greet` returned the welcome text. See `chatgpt.png`.
+
+## Reflection
+
+- What I learned: a remote MCP server is a fetch handler plus a server factory, and the factory has to run on every request. Keeping nothing in module scope looked like a detail here, but it is what stops one caller's identity from being served to the next one in a later step.
+- What was hard, and how I got past it: Windows Smart App Control blocked `workerd`, so the project would not run on Windows at all. I moved the whole workflow into WSL with Linux `node_modules`, and then had to learn the newer protocol headers before curl could call `/mcp` without error -32020.
+- What I will learn next on my own: how sessions and per-user state work, because statelessness is easy now and gets harder once a server has to remember something.
