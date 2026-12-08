@@ -1,0 +1,125 @@
+# Step 18: test every push, deploy staging from main, promote to production
+# only by hand. Tests and the architecture check gate every step; the staging
+# cross-tenant suite gates production. Nothing here runs until the repo is on
+# GitHub and the secrets below are set:
+#
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  (repository secrets)
+#   ANTHROPIC_API_KEY                             (eval gate, optional)
+#
+# The production job uses a GitHub Environment named "production" with
+# required reviewers, so a person approves each release.
+name: step-18 deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18-deploy.yml"]
+  pull_request:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18-deploy.yml"]
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: "Deploy this commit to production (after staging is green)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_OWNER_URL: postgres://postgres@localhost:5432/stockroom_step18_test
+      TEST_APP_URL: postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step18_test
+      TEST_OWNER_URL_INDUS: postgres://postgres@localhost:5432/stockroom_step18_indus_test
+      TEST_APP_URL_INDUS: postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step18_indus_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: |
+          psql -h localhost -U postgres -c 'CREATE DATABASE stockroom_step18_test'
+          psql -h localhost -U postgres -c 'CREATE DATABASE stockroom_step18_indus_test'
+      - run: npm ci
+      - run: bash scripts/check-architecture.sh
+      - run: npm run build:widgets
+      - run: npx vitest run --testTimeout=60000 --hookTimeout=60000
+
+  staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Deploy staging
+        run: npm run deploy:staging
+      - name: Cross-tenant suite against staging's Neon database
+        env:
+          TEST_OWNER_URL: ${{ secrets.STAGING_TEST_OWNER_URL }}
+          TEST_APP_URL: ${{ secrets.STAGING_TEST_APP_URL }}
+          TEST_OWNER_URL_INDUS: ${{ secrets.STAGING_TEST_OWNER_URL_INDUS }}
+          TEST_APP_URL_INDUS: ${{ secrets.STAGING_TEST_APP_URL_INDUS }}
+        run: |
+          npm run build:widgets
+          npx vitest run test/tenancy/cross-tenant.test.ts --testTimeout=60000 --hookTimeout=60000
+
+  production:
+    needs: staging
+    if: github.event_name == 'workflow_dispatch' && inputs.promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Migrate production Neon
+        env:
+          OWNER_DATABASE_URL: ${{ secrets.PROD_OWNER_DATABASE_URL }}
+          OWNER_DATABASE_URL_INDUS: ${{ secrets.PROD_OWNER_DATABASE_URL_INDUS }}
+        run: node --env-file-if-exists=.env db/migrate.ts
+      - name: Deploy production
+        run: npm run build && npx wrangler deploy

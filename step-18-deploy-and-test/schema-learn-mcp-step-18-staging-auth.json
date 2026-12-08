@@ -1,0 +1,49 @@
+[
+  {
+    "results": [
+      {
+        "type": "table",
+        "name": "account",
+        "sql": "CREATE TABLE \"account\" (\"id\" text not null primary key, \"accountId\" text not null, \"providerId\" text not null, \"userId\" text not null references \"user\" (\"id\") on delete cascade, \"accessToken\" text, \"refreshToken\" text, \"idToken\" text, \"accessTokenExpiresAt\" date, \"refreshTokenExpiresAt\" date, \"scope\" text, \"password\" text, \"createdAt\" date not null, \"updatedAt\" date not null)"
+      },
+      {
+        "type": "table",
+        "name": "member",
+        "sql": "CREATE TABLE \"member\" (\"id\" text not null primary key, \"organizationId\" text not null references \"organization\" (\"id\") on delete cascade, \"userId\" text not null references \"user\" (\"id\") on delete cascade, \"role\" text not null, \"createdAt\" date not null)"
+      },
+      {
+        "type": "table",
+        "name": "organization",
+        "sql": "CREATE TABLE \"organization\" (\"id\" text not null primary key, \"name\" text not null, \"slug\" text not null unique, \"logo\" text, \"createdAt\" date not null, \"metadata\" text)"
+      },
+      {
+        "type": "table",
+        "name": "tenant",
+        "sql": "CREATE TABLE \"tenant\" (\n  \"org_id\" TEXT PRIMARY KEY NOT NULL REFERENCES \"organization\" (\"id\") ON DELETE CASCADE,\n  \"tier\" TEXT NOT NULL DEFAULT 'shared' CHECK (\"tier\" IN ('shared', 'dedicated')),\n  -- The name of a Hyperdrive binding in wrangler.jsonc, such as\n  -- HYPERDRIVE_ACME. Never a connection string: those stay in Cloudflare.\n  \"hyperdrive_binding\" TEXT,\n  \"created_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),\n  -- A shared company has no binding of its own; a dedicated one must have one.\n  -- The IS NOT NULL matters: GLOB on NULL gives NULL, and a CHECK that gives\n  -- NULL passes, so without it a dedicated row with no binding would slip in.\n  CHECK ((\"tier\" = 'shared' AND \"hyperdrive_binding\" IS NULL)\n      OR (\"tier\" = 'dedicated' AND \"hyperdrive_binding\" IS NOT NULL\n          AND \"hyperdrive_binding\" GLOB 'HYPERDRIVE_[A-Z0-9_]*'))\n)"
+      },
+      {
+        "type": "table",
+        "name": "user",
+        "sql": "CREATE TABLE \"user\" (\"id\" text not null primary key, \"name\" text not null, \"email\" text not null unique, \"emailVerified\" integer not null, \"image\" text, \"createdAt\" date not null, \"updatedAt\" date not null)"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "SIN",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.2774
+      },
+      "duration": 0.2774,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 303104,
+      "rows_read": 73,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
