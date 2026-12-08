@@ -1,0 +1,202 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// STEP 21: this folder is Stockroom Inventory, a NEW product with its own
+	// Worker, D1, Hyperdrive and queue. It must NEVER point at a step 20
+	// (stockroom-mcp) resource: step 20 is still graded from its live URL.
+	//
+	// Step 21 (Prompt E): the sales assistant's extra bindings are gone: Workers
+	// AI, the KV settings cache, both Durable Objects (UserState,
+	// CompanyUsage), the Workflow, the events and order-import queues, and the
+	// enterprise tier's second Hyperdrive. This is a new Worker, so it carries
+	// no Durable Object migration history. Its one queue is the inventory
+	// import queue (SPEC.md 7.1).
+	//
+	// Step 18: everything at the TOP LEVEL of this file is PRODUCTION (and
+	// what `npm run dev` uses locally). STAGING is the "env.staging" block at
+	// the end: a second Worker, stockroom-inventory-staging, with its own D1,
+	// Hyperdrive and secrets. Cloudflare does not let an environment inherit
+	// bindings, so staging lists every one itself: if one is missing, the
+	// deploy fails instead of borrowing production's.
+	//
+	// The Worker's name. It becomes part of the public URL:
+	// https://learn-mcp-step-21.<your-subdomain>.workers.dev
+	// Each step deploys as its own Worker with its own resources (AGENTS.md);
+	// step 21 is a separate product, so the sales assistant stays untouched.
+	"name": "learn-mcp-step-21",
+	"main": "src/index.ts",
+	// The day this step was created. Node.js compatibility is on by default
+	// for dates from 2026-08-04, so there is no nodejs_compat flag.
+	"compatibility_date": "2026-11-30",
+	// Plain settings (not secrets). BETTER_AUTH_URL is this Worker's public
+	// address: the token issuer and the MCP resource are built from it.
+	// .dev.vars overrides it with http://localhost:8787 for local work.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-21.ayeshamughal2162c.workers.dev",
+		// The commit this version was built from: CI deploys with
+		// --var BUILD_SHA:<commit>, and the smoke test checks /version.
+		"BUILD_SHA": "local",
+		// Step 20: the Stripe test-mode price ID of the Inventory plan (not a secret; set it after
+		// creating the products). The keys are secrets: STRIPE_SECRET_KEY and
+		// STRIPE_WEBHOOK_SECRET.
+		"STRIPE_PRICE_INVENTORY": "price_1UjxLAKvKPK96hsCsyv1E9UT",
+		// Stripe's customer-portal settings made by npm run stripe:setup.
+		"STRIPE_PORTAL_CONFIG": "bpc_1UjxLBKvKPK96hsCvbMei5dA",
+		// The listing profile: "off" keeps every plan check but never shows
+		// plans or upgrade links, for a deployment listed in a directory that
+		// forbids upsells (ChatGPT's).
+		"BILLING_UPSELL": "on"
+	},
+	// The React pages (web/, built by Vite into static assets). Paths the
+	// Worker owns run the Worker first; everything else is a page, and an
+	// unknown path gets index.html so /sign-in, /select-company and /consent
+	// all load the same small app. /po/* is the printable purchase order (Step 21).
+	"assets": {
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/mcp", "/api/*", "/.well-known/*", "/po/*", "/version"]
+	},
+	// Step 17: Workers Logs (every console line, JSON lines indexed by key)
+	// and traces (each request's path, with our custom spans, src/platform/spans.ts),
+	// both kept and searchable in the dashboard. Every request is sampled
+	// (1 = 100%): our volume is small; lower it if logs grow costly.
+	// redact_query_string: OAuth sign-in URLs carry one-time codes and
+	// state in the query string; they must not land in logs.
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"redact_query_string": true,
+		"logs": { "enabled": true, "invocation_logs": true },
+		"traces": { "enabled": true, "head_sampling_rate": 1 }
+	},
+	// Cloudflare's rate-limiting binding: counters live at each Cloudflare
+	// location, so limits are approximate; good for stopping a flood, not for
+	// billing. namespace_id is any number unique in this account (not a
+	// secret). period is 10 or 60 seconds.
+	"ratelimits": [
+		// Step 16: a ceiling on every call per person, reads included (src/index.ts).
+		{ "name": "MCP_CALLS", "namespace_id": "2101", "simple": { "limit": 300, "period": 60 } },
+		// Step 21: the per-person write limit (src/platform/rate-limit.ts),
+		// keyed org:<orgId>:user:<userId>. It replaces the sales assistant's
+		// per-user Durable Object.
+		{ "name": "WRITE_CALLS", "namespace_id": "2103", "simple": { "limit": 20, "period": 60 } }
+	],
+	// The business database: Neon Postgres, reached through Hyperdrive, which
+	// keeps a pool of warm connections to Neon near the Worker. The code reads
+	// env.HYPERDRIVE.connectionString and connects with pg as usual.
+	// - id: the Hyperdrive config made with
+	//     npx wrangler hyperdrive create stockroom-inventory --caching-disabled --connection-string="..."
+	//   pointing at the Neon main branch's DIRECT address (not -pooler), as
+	//   the stockroom_app role. Not a secret: the password stays in Cloudflare.
+	//   Caching is OFF: a cached answer is keyed on the SQL text and its
+	//   parameters, and the company is set by set_config earlier in the same
+	//   transaction, so a cache could hand one company another's result.
+	// - localConnectionString: what npm run dev uses instead (no pool, no
+	//   cache): the local Postgres, as the same stockroom_app role, so local
+	//   runs obey row-level security exactly like production. The password is a
+	//   placeholder Wrangler insists on: the local Postgres trusts connections
+	//   from this computer and never checks it, and the role has none. To point it at a
+	//   Neon dev branch instead, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+	//   in .env (git ignores it), which wins over this line.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "f5ab89e5e62f49c3b2d2e169cc6bb7a0",
+			"localConnectionString": "postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step21_dev"
+		}
+	],
+	// Step 21: CSV imports run in the background (SPEC.md 7.1). The SAME
+	// Worker is producer (import_inventory_file sends batches of 100 rows)
+	// and consumer (its queue() handler writes them, one transaction a batch).
+	//   npx wrangler queues create learn-mcp-step-21-imports
+	//   npx wrangler queues create learn-mcp-step-21-imports-dlq
+	// Delivery is at least once, so every write is idempotent; a batch that
+	// fails 5 times goes to the DLQ, whose consumer marks its rows failed so
+	// check_import always reaches an end.
+	"queues": {
+		"producers": [{ "binding": "IMPORTS", "queue": "learn-mcp-step-21-imports" }],
+		"consumers": [
+			{
+				"queue": "learn-mcp-step-21-imports",
+				"max_batch_size": 5,
+				"max_batch_timeout": 2,
+				"max_retries": 5,
+				"retry_delay": 30,
+				"dead_letter_queue": "learn-mcp-step-21-imports-dlq",
+				// At most 3 runs at once, so one big import can't flood the
+				// Neon pool every company shares.
+				"max_concurrency": 3
+			},
+			{ "queue": "learn-mcp-step-21-imports-dlq", "max_batch_size": 10, "max_retries": 10, "retry_delay": 60 }
+		]
+	},
+	// DB is the name the code uses (env.DB). D1 holds ONLY auth data here:
+	// users, sessions, companies, members, OAuth clients, tokens and consents.
+	// Business data lives in Neon. The id is not a secret.
+	// stockroom-inventory-auth is Stockroom Inventory's OWN sign-in database:
+	// its accounts, OAuth clients, tokens and signing keys (the keys are
+	// encrypted with BETTER_AUTH_SECRET, so that secret is set once and kept).
+	// Step 20's stockroom-mcp-auth is never shared with it.
+	// migrations_dir is where `wrangler d1 migrations apply` looks for SQL files.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-21-auth",
+			"database_id": "c9f4ef9d-c298-4cf0-84d1-cbdb0b3f727b",
+			"migrations_dir": "migrations"
+		}
+	],
+	// ---------------------------------------------------------------------
+	// Step 18: STAGING. Deploys as the Worker "stockroom-inventory-staging"
+	// (<name>-<env>), with `npm run deploy:staging`. Nothing here points at
+	// a production resource. Ids are not secrets; secrets are set with
+	//   npx wrangler secret put <NAME> --env staging
+	"env": {
+		"staging": {
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.ayeshamughal2162c.workers.dev",
+				"BUILD_SHA": "local",
+				"STRIPE_PRICE_INVENTORY": "price_1UjxLAKvKPK96hsCsyv1E9UT",
+				"STRIPE_PORTAL_CONFIG": "bpc_1UjxLBKvKPK96hsCvbMei5dA",
+				"BILLING_UPSELL": "on"
+			},
+			// Own namespace ids, so staging's traffic never counts against
+			// production's limits.
+			"ratelimits": [
+				{ "name": "MCP_CALLS", "namespace_id": "2111", "simple": { "limit": 300, "period": 60 } },
+				{ "name": "WRITE_CALLS", "namespace_id": "2113", "simple": { "limit": 20, "period": 60 } }
+			],
+			// Staging's own Neon branch (staging), built from our migrations, so
+			// it holds only demo and test companies, never a customer row.
+			// Caching off, as stockroom_app, like production's.
+			"hyperdrive": [
+				{
+					"binding": "HYPERDRIVE",
+					"id": "96d4a015291842af996974f6276ab158",
+					"localConnectionString": "postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step21_staging_dev"
+				}
+			],
+			"queues": {
+				"producers": [{ "binding": "IMPORTS", "queue": "learn-mcp-step-21-staging-imports" }],
+				"consumers": [
+					{
+						"queue": "learn-mcp-step-21-staging-imports",
+						"max_batch_size": 5,
+						"max_batch_timeout": 2,
+						"max_retries": 5,
+						"retry_delay": 30,
+						"dead_letter_queue": "learn-mcp-step-21-staging-imports-dlq",
+						"max_concurrency": 3
+					},
+					{ "queue": "learn-mcp-step-21-staging-imports-dlq", "max_batch_size": 10, "max_retries": 10, "retry_delay": 60 }
+				]
+			},
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "learn-mcp-step-21-staging-auth",
+					"database_id": "a7b5c4a7-06db-4384-b797-8153004e7ed0",
+					"migrations_dir": "migrations"
+				}
+			]
+		}
+	}
+}

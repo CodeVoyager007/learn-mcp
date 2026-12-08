@@ -1,0 +1,470 @@
+/* Tailwind v4 plus shadcn/ui's neutral theme. The colours are CSS variables,
+   so the pages follow the browser's light or dark setting. */
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+  }
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* The connect pages ("monogram" style, from step 7): near-black, ivory text,
+   Cormorant Garamond headings, Inter body, a giant outlined "S" watermark and
+   a crimson "S" monogram. Everything is scoped to .mono, so the account and
+   imports pages keep the app theme. Fonts are self-hosted from
+   web/public/fonts/5.3.0/ (SIL Open Font License 1.1, from Fontsource). */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/5.3.0/cormorant-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/5.3.0/cormorant-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/5.3.0/inter-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/5.3.0/inter-500.woff2") format("woff2");
+}
+
+.mono {
+  --bg: #0a0a0a;
+  --ivory: #f2efe9;
+  --muted: #6e6b66;
+  --line: #2e2c2a;
+  --crimson: #b0132e;
+  --crimson-soft: #d04a5e;
+  --watermark: #4a0e19;
+  --serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: dark;
+  position: relative;
+  overflow-x: hidden;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ivory);
+  font: 400 15px/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mono .watermark {
+  position: fixed;
+  top: -0.2em;
+  right: -0.06em;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  font: 400 min(118vh, 1100px)/1 var(--serif);
+  color: transparent;
+  -webkit-text-stroke: 1px var(--watermark);
+}
+@media (max-width: 640px) {
+  .mono .watermark {
+    font-size: 95vw;
+    top: -0.18em;
+    right: -0.1em;
+  }
+}
+
+.mono header,
+.mono main,
+.mono .foot {
+  position: relative;
+  z-index: 1;
+}
+.mono header {
+  padding: 32px 40px;
+}
+.mono .monogram {
+  display: inline-block;
+  font: 500 34px/1 var(--serif);
+  color: var(--crimson);
+  text-decoration: none;
+}
+.mono .monogram:focus-visible {
+  outline: 1px solid var(--crimson);
+  outline-offset: 6px;
+}
+.mono main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 8vh 24px 72px;
+}
+.mono .column {
+  width: 100%;
+  max-width: 400px;
+  animation: mono-fade 0.6s var(--ease) both;
+}
+@keyframes mono-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mono .progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 48px;
+}
+.mono .progress span {
+  height: 1px;
+  background: var(--line);
+}
+.mono .progress span.on {
+  background: var(--ivory);
+}
+
+.mono h1 {
+  margin: 0 0 14px;
+  font: 500 46px/1.05 var(--serif);
+  letter-spacing: -0.005em;
+  color: var(--ivory);
+}
+.mono .lede {
+  margin: 0 0 44px;
+  color: var(--muted);
+}
+.mono .lede strong {
+  color: var(--ivory);
+  font-weight: 500;
+}
+
+.mono form {
+  display: grid;
+  gap: 22px;
+}
+.mono .field {
+  display: grid;
+  gap: 8px;
+}
+.mono .field > span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.mono input {
+  width: 100%;
+  font: inherit;
+  color: var(--ivory);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 14px;
+  height: 50px;
+  transition: border-color 0.2s var(--ease);
+}
+.mono input:hover {
+  border-color: #4a4744;
+}
+.mono input:focus {
+  outline: none;
+  border-color: var(--crimson);
+}
+.mono input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ivory);
+  box-shadow: 0 0 0 1000px var(--bg) inset;
+  caret-color: var(--ivory);
+}
+
+.mono .btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font: inherit;
+  font-weight: 500;
+  border-radius: 0;
+  height: 52px;
+  padding: 0 22px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+.mono .btn:focus-visible,
+.mono .link:focus-visible {
+  outline: 1px solid var(--crimson);
+  outline-offset: 3px;
+}
+.mono .btn-primary {
+  background: var(--ivory);
+  color: #0a0a0a;
+  margin-top: 12px;
+}
+.mono .btn-primary:hover {
+  background: #ffffff;
+}
+.mono .arrow {
+  color: var(--crimson);
+  font-size: 16px;
+  transition: transform 0.2s var(--ease);
+}
+.mono .btn-primary:hover .arrow {
+  transform: translateX(3px);
+}
+.mono .btn-quiet {
+  background: transparent;
+  color: var(--ivory);
+  border-color: var(--line);
+}
+.mono .btn-quiet:hover {
+  border-color: #4a4744;
+}
+.mono .btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.mono .actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.mono .actions .btn-primary {
+  margin-top: 0;
+}
+
+.mono .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--crimson-soft);
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.mono .link:hover {
+  color: #e06a7c;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.mono .switch {
+  margin: 32px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.mono .error {
+  margin: 0 0 22px;
+  padding: 2px 0 2px 12px;
+  border-left: 1px solid var(--crimson);
+  color: var(--crimson-soft);
+  font-size: 14px;
+}
+.mono .hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Company list: thin rows with a thin circle that fills with crimson. */
+.mono .choices {
+  border-top: 1px solid var(--line);
+}
+.mono .choice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+.mono .choice:hover {
+  background: rgba(242, 239, 233, 0.02);
+}
+.mono .choice:focus-visible {
+  outline: 1px solid var(--crimson);
+  outline-offset: 3px;
+}
+.mono .choice:disabled {
+  cursor: progress;
+}
+.mono .choice .dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #4a4744;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.mono .choice .dot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--crimson);
+  transform: scale(0);
+  transition: transform 0.2s var(--ease);
+}
+.mono .choice:hover .dot {
+  border-color: var(--crimson);
+}
+.mono .choice:hover .dot::after {
+  transform: scale(1);
+}
+.mono .choice-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono .scopes {
+  margin: -20px 0 36px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.mono .scopes li {
+  padding: 6px 0 6px 18px;
+  position: relative;
+}
+.mono .scopes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  background: var(--muted);
+}
+
+.mono .foot {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 24px 40px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mono .foot .link {
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .mono header {
+    padding: 24px;
+  }
+  .mono main {
+    padding-top: 4vh;
+  }
+  .mono h1 {
+    font-size: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mono *,
+  .mono *::before,
+  .mono *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

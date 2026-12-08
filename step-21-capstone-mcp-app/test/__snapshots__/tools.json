@@ -1,0 +1,1041 @@
+[
+  {
+    "name": "check_stock",
+    "title": "Check stock",
+    "description": "Check stock, how many, is it in, when is it coming, what does it cost: shows on hand, on order, the next expected delivery date, whether it is low, and the preferred supplier's current cost and pack size, for products named by SKU or by words (such as \"PEX-ELB-050\" or \"half inch pex elbow\"). With only_low and no query, lists the products that need reordering. Several matches come back as a list; ask the user which one if they meant a single item. At most 50 rows.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/stock-table.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "query": {
+          "description": "A SKU, or words from the product's name. Leave out to list everything (with only_low: everything low).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "only_low": {
+          "default": false,
+          "description": "Only products that need reordering (available at or under the reorder point).",
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 10,
+          "description": "How many rows, 1 to 25. Default 10.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        }
+      }
+    }
+  },
+  {
+    "name": "adjust_stock",
+    "title": "Adjust or count stock",
+    "description": "Adjust stock, count the shelf, damaged, lost, found, returned: corrects the stock of one product. kind=adjusted: qty is the change (+ found, - damaged/lost/returned_to_supplier), with a reason. kind=counted: qty is what is physically on the shelf; the difference is recorded. Staff may make small changes alone; a change over the company's limits needs an admin, who is asked to confirm. Stock never goes below zero by hand. Pass confirmation_code only if a previous answer gave you one.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,39}$",
+          "description": "The product's SKU (use check_stock to find it)."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "adjusted",
+            "counted"
+          ]
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "description": "adjusted: the change, + or -. counted: the number on the shelf, 0 or more."
+        },
+        "reason": {
+          "description": "Required for adjusted: damaged, lost, found, returned_to_supplier or other.",
+          "type": "string",
+          "enum": [
+            "damaged",
+            "lost",
+            "found",
+            "returned_to_supplier",
+            "other"
+          ]
+        },
+        "note": {
+          "description": "What happened, in a few words. Required with reason other.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "confirmation_code": {
+          "description": "Only when this tool's previous answer gave a confirmation_code: send it back unchanged, with the same other arguments.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirm_text": {
+          "description": "Only with confirmation_code: exactly what the USER typed to confirm. Ask the user; never fill this in yourself.",
+          "type": "string",
+          "maxLength": 254
+        }
+      },
+      "required": [
+        "sku",
+        "kind",
+        "qty"
+      ]
+    }
+  },
+  {
+    "name": "save_product",
+    "title": "Add or change a product",
+    "description": "Add a product, change a product, set the reorder point, the supplier or the bin: creates the product if the SKU is new, or updates it. Admins only. Give only what changes. preferred_supplier must already sell the item: give supplier_unit_cost (and pack_size) to add it to that supplier's price list at the same time.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,39}$"
+        },
+        "name": {
+          "description": "Required for a new product.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "each",
+            "box",
+            "pack",
+            "pair",
+            "set",
+            "roll",
+            "ft",
+            "m",
+            "kg",
+            "lb",
+            "gal",
+            "l"
+          ]
+        },
+        "stocked": {
+          "description": "false = special order only: never suggested for reorder.",
+          "type": "boolean"
+        },
+        "reorder_point": {
+          "description": "Reorder when available falls to this. 0 = no reorder point.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "reorder_qty": {
+          "description": "How many to order, about (rounded up to whole packs).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "preferred_supplier": {
+          "description": "The supplier's name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "supplier_unit_cost": {
+          "description": "This item's cost from preferred_supplier, to add or update its price list line.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "pack_size": {
+          "description": "The supplier's pack size for this item. Default 1.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "bin": {
+          "description": "Where it sits, such as \"A3-2\".",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        }
+      },
+      "required": [
+        "sku"
+      ]
+    }
+  },
+  {
+    "name": "save_supplier",
+    "title": "Add or change a supplier",
+    "description": "Add a supplier, change a supplier's lead time, minimum order, free-freight amount, payment terms or email: creates the supplier if the name is new (letter case ignored), or updates it. Admins only. Give only what changes.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The supplier's name, as people say it."
+        },
+        "lead_time_days": {
+          "description": "Days from sending a PO to the goods arriving.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 180
+        },
+        "min_order_value": {
+          "description": "The smallest order they accept.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "free_freight_over": {
+          "description": "Orders above this ship free; null = never.",
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payment_terms": {
+          "description": "Such as \"Net 30\".",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "review_reorders",
+    "title": "Review what to reorder",
+    "description": "What should I order, reorder review, what is running low, weekly order: lists what needs reordering, grouped by supplier, each line with the quantity to buy and why (on hand, on order, reorder point, pack size, lead time), each supplier with its total and how far it is from the minimum order and free freight. Also lists items with no supplier set, and suggested reorder points for items that sell but have none. It changes nothing: draft_purchase_order makes the drafts.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/reorder-form.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "supplier": {
+          "description": "Only this supplier (name or words from it).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    }
+  },
+  {
+    "name": "draft_purchase_order",
+    "title": "Draft a purchase order",
+    "description": "Draft a PO, add to the order, order these from a supplier: puts items on the supplier's open draft purchase order (one draft per supplier; drafting again adds to it). Each line's qty is the TOTAL wanted on the draft, not an increase; qty 0 takes the line off. Every item must be on that supplier's price list. Nothing is sent: the draft is submitted next.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "supplier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The supplier's name (or words from it)."
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,39}$"
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000,
+                "description": "Total units wanted on the draft; 0 removes the line."
+              }
+            },
+            "required": [
+              "sku",
+              "qty"
+            ]
+          }
+        }
+      },
+      "required": [
+        "supplier",
+        "lines"
+      ]
+    }
+  },
+  {
+    "name": "submit_purchase_order",
+    "title": "Submit a purchase order",
+    "description": "Submit a PO, it's ready, done drafting: submits a draft purchase order. At or under the company's approval limit it is approved at once and can be sent; above it, it waits for an admin's approval.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "po_number": {
+          "type": "string",
+          "pattern": "^PO-[1-9][0-9]{0,8}$"
+        }
+      },
+      "required": [
+        "po_number"
+      ]
+    }
+  },
+  {
+    "name": "approve_purchase_order",
+    "title": "Approve or reject a purchase order",
+    "description": "Approve a PO, reject a PO, sign off on an order: an admin approves a submitted purchase order (over the approval limit, the server asks the user to confirm first), or rejects it back to a draft with a reason the creator sees. Nobody approves their own PO above the limit, except the owner of a company with no other admin. Pass confirmation_code only if a previous answer gave you one.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "po_number": {
+          "type": "string",
+          "pattern": "^PO-[1-9][0-9]{0,8}$"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "reject"
+          ]
+        },
+        "reason": {
+          "description": "Required to reject: why, in a sentence the creator will see.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "confirmation_code": {
+          "description": "Only when this tool's previous answer gave a confirmation_code: send it back unchanged, with the same other arguments.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirm_text": {
+          "description": "Only with confirmation_code: exactly what the USER typed to confirm. Ask the user; never fill this in yourself.",
+          "type": "string",
+          "maxLength": 254
+        }
+      },
+      "required": [
+        "po_number",
+        "decision"
+      ]
+    }
+  },
+  {
+    "name": "send_purchase_order",
+    "title": "Send a purchase order",
+    "description": "Send a PO, mark it sent, it went to the supplier: marks an approved purchase order as sent, sets today as the sent date and the expected date from the supplier's lead time, and returns the link to the printable PO (a signed-in page) to send the supplier. Stockroom doesn't email suppliers. Calling it again on a sent PO changes nothing.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "po_number": {
+          "type": "string",
+          "pattern": "^PO-[1-9][0-9]{0,8}$"
+        }
+      },
+      "required": [
+        "po_number"
+      ]
+    }
+  },
+  {
+    "name": "track_purchase_orders",
+    "title": "Track purchase orders",
+    "description": "Where is my order, what's late, open POs, what's waiting for approval: lists purchase orders (open, late or all), newest first, or one PO in full by its number. Late means sent or part-received and past its expected date.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "status": {
+          "default": "open",
+          "type": "string",
+          "enum": [
+            "open",
+            "late",
+            "all"
+          ]
+        },
+        "supplier": {
+          "description": "Only this supplier (name or words from it).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "po_number": {
+          "description": "One PO, in full.",
+          "type": "string",
+          "pattern": "^PO-[1-9][0-9]{0,8}$"
+        }
+      }
+    }
+  },
+  {
+    "name": "receive_delivery",
+    "title": "Receive a delivery",
+    "description": "Receive a delivery, the truck came, goods arrived, book in a packing slip: records what arrived against a sent purchase order, by the supplier's packing-slip number, and adds it to stock. The same slip recorded twice changes nothing. More than ordered is accepted and noted. An admin can close a PO short (stop waiting for the rest) with close_short and a note saying why.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "po_number": {
+          "type": "string",
+          "pattern": "^PO-[1-9][0-9]{0,8}$"
+        },
+        "slip_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "The supplier's packing-slip number."
+        },
+        "lines": {
+          "default": [],
+          "description": "What arrived, per SKU.",
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,39}$"
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "sku",
+              "qty"
+            ]
+          }
+        },
+        "note": {
+          "description": "Anything about the delivery, such as \"2 boxes crushed\". Required with close_short.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "close_short": {
+          "default": false,
+          "description": "Admins only: the rest will not come; close the PO now.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "po_number",
+        "slip_number"
+      ]
+    }
+  },
+  {
+    "name": "cancel_purchase_order",
+    "title": "Cancel a purchase order",
+    "description": "Cancel a PO, we don't need it, ordered by mistake: an admin cancels a purchase order that has received nothing yet (draft, submitted, approved or sent), with a reason. The server asks the user to type the PO number to confirm. It can't be undone; a PO that has received goods can only be closed short (receive_delivery).",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/po-card.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "po_number": {
+          "type": "string",
+          "pattern": "^PO-[1-9][0-9]{0,8}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Why, in a sentence."
+        },
+        "confirmation_code": {
+          "description": "Only when this tool's previous answer gave a confirmation_code: send it back unchanged, with the same other arguments.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirm_text": {
+          "description": "Only with confirmation_code: exactly what the USER typed to confirm. Ask the user; never fill this in yourself.",
+          "type": "string",
+          "maxLength": 254
+        }
+      },
+      "required": [
+        "po_number",
+        "reason"
+      ]
+    }
+  },
+  {
+    "name": "show_inventory_dashboard",
+    "title": "Show the inventory dashboard",
+    "description": "Dashboard, overview, how is the stockroom doing, stock value, what's late, what's not selling: shows the parts asked for: kpis (stock value, products low, open, late and waiting POs, shelves to count), low_stock, late_orders, slow_stock (stock that hasn't sold in the period) and value_by_supplier. Pick only the parts the user asked about; default kpis, low_stock and late_orders. Stock value is on hand x the preferred supplier's current cost.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/dashboard.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "parts": {
+          "default": [
+            "kpis",
+            "low_stock",
+            "late_orders"
+          ],
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "kpis",
+              "low_stock",
+              "late_orders",
+              "slow_stock",
+              "value_by_supplier"
+            ]
+          }
+        },
+        "period_days": {
+          "default": 90,
+          "description": "For slow_stock: no sales in this many days. 90 at most (the sales history kept for reorders).",
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 30
+            },
+            {
+              "type": "number",
+              "const": 60
+            },
+            {
+              "type": "number",
+              "const": 90
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "import_inventory_file",
+    "title": "Import a CSV file",
+    "description": "Import a CSV, upload a price list, load a stock count, import till sales: starts a background import. Admins only. kind: sales (columns date, sku, qty, reference: each receipt line becomes a sale, the same reference never counted twice), count (sku, counted_qty: the difference is recorded), price_list (supplier, supplier_sku, sku, name, unit_cost, pack_size: costs updated, new SKUs created). Paste up to 200 rows as csv; for a bigger file (or none pasted) it returns a one-time link, good for 15 minutes, to upload it on Stockroom's site. Spreadsheet formulas in cells are refused.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "sales",
+            "count",
+            "price_list"
+          ]
+        },
+        "csv": {
+          "description": "The CSV text, header first, up to 200 rows. Leave out to get an upload link.",
+          "type": "string",
+          "maxLength": 60000
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "check_import",
+    "title": "Check an import",
+    "description": "Check an import, did the upload work, which rows failed: shows an import's progress (queued, running, finished or stopped), counts by outcome and the first 20 failed or refused rows with why. Admins only.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "import_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "import_id"
+      ]
+    }
+  },
+  {
+    "name": "stock_history",
+    "title": "Show a product's stock history",
+    "description": "Who changed the stock, when and why, stock history, what happened to it: lists one product's stock movements, newest first: deliveries, sales, adjustments and counts, each with the change, the reason, where it came from and who recorded it. The history can't be edited, so this is the record. Any member may read it.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The product's SKU, or words from its name."
+        },
+        "kind": {
+          "description": "Only this kind: received, sold, adjusted or counted.",
+          "type": "string",
+          "enum": [
+            "received",
+            "sold",
+            "adjusted",
+            "counted"
+          ]
+        },
+        "limit": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "sku"
+      ]
+    }
+  },
+  {
+    "name": "get_company_playbook",
+    "title": "Show the company's buying playbook",
+    "description": "Buying rules, preferred suppliers, what we never order, who signs off: shows the company's buying playbook as its owner or an admin wrote it. Any member may read it. Use it in a reorder review to weigh which supplier to prefer; it never overrides the approval limit or other rules the server enforces.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {}
+    }
+  },
+  {
+    "name": "update_company_playbook",
+    "title": "Write the company's buying playbook",
+    "description": "Write or replace the buying playbook (preferred suppliers, items never to order, seasonal notes, who signs off). Owners and admins only; the server asks the user to confirm. Up to 8 sections of up to 8 one-line entries; plain text only. Send the WHOLE playbook: it replaces the old one (an empty list removes it). Pass confirmation_code only if a previous answer gave you one.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "sections": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "description": "A short heading, such as Preferred suppliers, Never order or Sign-off.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "items": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "description": "One to 8 single-line entries, each at most 200 characters."
+              }
+            },
+            "required": [
+              "title",
+              "items"
+            ]
+          }
+        },
+        "confirmation_code": {
+          "description": "Only when this tool's previous answer gave a confirmation_code: send it back unchanged, with the same other arguments.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirm_text": {
+          "description": "Only with confirmation_code: exactly what the USER typed to confirm. Ask the user; never fill this in yourself.",
+          "type": "string",
+          "maxLength": 254
+        }
+      },
+      "required": [
+        "sections"
+      ]
+    }
+  },
+  {
+    "name": "list_company_members",
+    "title": "List company members",
+    "description": "Lists the people in the user's company (the one they connected with), with each person's name, email, role (owner, admin or member) and when they joined. Only company admins may use it; for anyone else it returns a permission error. Shows at most 100 people.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {}
+    }
+  },
+  {
+    "name": "update_company_settings",
+    "title": "Change company settings",
+    "description": "Company settings: changes the approval limit for purchase orders, the limits on stock adjustments staff may make alone, the currency or the first month of the financial year. Only the company's owner may change them; anyone else gets a permission error. Give only the fields to change. The server asks the user for a yes before saving; pass confirmation_code only if a previous answer gave you one. Returns all the settings after the change.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "currency": {
+          "description": "New currency code, such as USD.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "fiscal_year_start_month": {
+          "description": "New first month of the financial year, 1 to 12.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "approval_limit": {
+          "description": "Purchase orders above this total need an admin's approval. Default 2500.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "adjust_limit_value": {
+          "description": "Adjustments worth more than this need an admin. Default 500.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "adjust_limit_pct": {
+          "description": "Adjustments above this % of stock on hand need an admin. Default 20.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "adjust_limit_units": {
+          "description": "The unit floor for the % rule. Default 5.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "confirmation_code": {
+          "description": "Only when this tool's previous answer gave a confirmation_code: send it back unchanged, with the same other arguments.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirm_text": {
+          "description": "Only with confirmation_code: exactly what the USER typed to confirm. Ask the user; never fill this in yourself.",
+          "type": "string",
+          "maxLength": 254
+        }
+      }
+    }
+  },
+  {
+    "name": "invite_member",
+    "title": "Invite someone to the company",
+    "description": "Admins only. Creates an invitation for one person to join the user's company as a member or an admin, and returns a link to send them. Stockroom does not email it: the admin shares the link. The person opens it, signs in or creates an account with exactly that email, and accepts. The link works for 48 hours; inviting the same email again replaces the old link. Default role: member.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+          "description": "The email address of the person to invite."
+        },
+        "role": {
+          "default": "member",
+          "description": "Their role once they join: member (default) or admin.",
+          "type": "string",
+          "enum": [
+            "member",
+            "admin"
+          ]
+        }
+      },
+      "required": [
+        "email"
+      ]
+    }
+  },
+  {
+    "name": "remove_member",
+    "title": "Remove someone from the company",
+    "description": "Admins only. Removes one person from the user's company, by their email. They lose access to the company's data on their very next request, even if their AI app is still connected. It cannot remove the company's only admin. The server asks the user to type the email before removing (step 16); pass confirmation_code and confirm_text only if a previous answer asked for them. This cannot be undone except by inviting the person again.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+          "description": "The email address of the member to remove."
+        },
+        "confirmation_code": {
+          "description": "Only when this tool's previous answer gave a confirmation_code: send it back unchanged, with the same other arguments.",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirm_text": {
+          "description": "Only with confirmation_code: exactly what the USER typed to confirm. Ask the user; never fill this in yourself.",
+          "type": "string",
+          "maxLength": 254
+        }
+      },
+      "required": [
+        "email"
+      ]
+    }
+  },
+  {
+    "name": "list_audit_log",
+    "title": "Show the audit log",
+    "description": "Who did what, audit log, who changed the settings, who removed someone: shows the company's audit log, newest first: every change, admin action and refusal, with the time (UTC), the person's email, the tool, the outcome and which arguments were given (names only, never values). Owners and admins only; at most 50 rows. For who changed a product's stock, stock_history is the better tool.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "tool": {
+          "description": "Only this tool.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "error",
+            "forbidden",
+            "rate_limited",
+            "confirmation_asked",
+            "confirmation_refused"
+          ]
+        },
+        "limit": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    }
+  },
+  {
+    "name": "get_my_plan",
+    "title": "Show my plan",
+    "description": "Plan, limits, how many can we add, subscription: shows the company's plan (Free, Inventory or Enterprise), its price, its billing status, and how much of each limit is used: people, stocked products and imports this month. Use it when the user asks about their plan, subscription or billing.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "widget": "ui://stockroom/plan-usage.html",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {}
+    }
+  },
+  {
+    "name": "upgrade_plan",
+    "title": "Upgrade the company's plan",
+    "description": "Upgrade plan: gives the user the link to upgrade their company's plan (or to manage or cancel a paid plan). Use it when the user asks to upgrade, subscribe or change their plan. It changes nothing itself: the user pays on Stripe's page in their browser, and the plan changes once Stripe confirms. Only the company's owner can complete it. Never ask the user for card details.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "plan": {
+          "default": "inventory",
+          "description": "Which plan to open: inventory ($79 a month).",
+          "type": "string",
+          "enum": [
+            "inventory"
+          ]
+        }
+      }
+    }
+  }
+]
