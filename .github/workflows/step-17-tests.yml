@@ -1,0 +1,59 @@
+# Step 17: the server's own tests and the architecture check on every push
+# and pull request that touches step 17. The tests run inside the real Workers
+# runtime (workerd) against a Postgres with pgvector, started as a service
+# below; the connector role and both test databases are built from the step's
+# migrations by test/global-setup.ts. Workers AI is replaced by the test
+# embedder (EMBEDDINGS=test in vitest.config.ts), so CI makes no network calls
+# and needs no secrets.
+name: step-17 tests
+
+on:
+  push:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-tests.yml"]
+  pull_request:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-tests.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_OWNER_URL: postgres://postgres@localhost:5432/stockroom_step17_test
+      TEST_APP_URL: postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step17_test
+      TEST_OWNER_URL_INDUS: postgres://postgres@localhost:5432/stockroom_step17_indus_test
+      TEST_APP_URL_INDUS: postgres://stockroom_app:unused-local-trust@localhost:5432/stockroom_step17_indus_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - name: Create the two test databases
+        run: |
+          psql -h localhost -U postgres -c 'CREATE DATABASE stockroom_step17_test'
+          psql -h localhost -U postgres -c 'CREATE DATABASE stockroom_step17_indus_test'
+      - run: npm ci
+      - name: Architecture check
+        run: bash scripts/check-architecture.sh
+      - name: Build widgets
+        run: npm run build:widgets
+      - name: Tests (unit, integration, cross-tenant)
+        run: npx vitest run --testTimeout=60000 --hookTimeout=60000
