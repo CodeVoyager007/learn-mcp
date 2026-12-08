@@ -1,4 +1,5 @@
 Live MCP URL: https://learn-mcp-step-15.ayeshamughal2162b.workers.dev/mcp
+Project defence video: https://drive.google.com/file/d/13OMMfCBsJ5x_FXoWMcJTIAWX5loGaNj-/view?usp=sharing
 
 # Step 15 notes: events and webhook delivery
 
@@ -69,6 +70,12 @@ npx wrangler secret put BETTER_AUTH_SECRET   # already required for auth; it als
 npm run dev
 npm test
 ```
+
+## Defence
+
+Project defence video: https://drive.google.com/file/d/13OMMfCBsJ5x_FXoWMcJTIAWX5loGaNj-/view?usp=sharing
+
+Covers: it works (an order for Al-Noor Mart, then its event in list_recent_events), one tool end to end (`create_order` and the outbox: order, lines and event in one transaction), one tenant-isolation decision (company envelope on every queue message and a membership re-check at delivery), and one change I made (authority checked again at delivery time).
 
 ## Reflection
 
