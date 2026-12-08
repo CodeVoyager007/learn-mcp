@@ -1,6 +1,6 @@
-# Step 03 notes
-
 **Live MCP URL:** https://learn-mcp-step-03.ayeshamughal2162.workers.dev/mcp
+
+# Step 03 notes
 
 The step 2 notes server, now reachable three ways: the four notes tools, each note as a resource at `note://{id}`, and one prompt, `summarize_notes`. The notes still live in Workers KV, in a KV namespace of this step's own.
 
@@ -73,3 +73,9 @@ So `summarize_notes` stays small here, and in step 10 the same know-how ("how to
 **MCP Inspector (v2.17.0).** Both missing pieces work there. `inspector-resources.png` shows the two `note://` URIs, the `note://{id}` template, and a `resources/read` of the Karachi Foods note. `inspector-prompts.png` shows `prompts/get` for `summarize_notes` and the message it returns.
 
 **Screenshots.** `claude.png` is the retest: the prompt attached, the tools called, and both notes cited by id with a count. `chatgpt.png` is the tool-based summary and the **+** menu with no prompt or resource option.
+
+## Reflection
+
+- What I learned: tools, resources and prompts are controlled by three different people: the model, the app or user, and the user. A prompt is a message the user picks once; a resource is something the user attaches on purpose.
+- What was hard, and how I got past it: Claude would not run `summarize_notes` with an empty account, and the bug was ours: the dialog sends `""` and our schema had `min(1)`. Treating a blank account as "all accounts", with tests for `""` and spaces, fixed it. A warning about a possible injection also made me rewrite the prompt as a plain request with its reason instead of an order.
+- What I will learn next on my own: how auth can make every note belong to one user and one company without changing how the tools look to the model.
