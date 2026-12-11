@@ -1,0 +1,80 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-10",
+	"main": "src/index.ts",
+	// Font files for the sign-in pages are bundled as raw bytes (see src/fonts.ts).
+	"rules": [
+		{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true },
+		{ "type": "Text", "globs": ["**/widgets/dist/*.html"], "fallthrough": true },
+		{ "type": "Text", "globs": ["**/skills/**/*.md"], "fallthrough": true }
+	],
+	// Set to the day this step was created. No nodejs_compat flag: Node.js
+	// compatibility is on by default for dates from 2026-08-04.
+	"compatibility_date": "2026-12-04",
+	// Serve on the workers.dev URL that NOTES.md and the token audience use,
+	// and no per-version preview URLs (they would be another, unlisted copy of
+	// the auth server).
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		// The public origin of this Worker. Tokens are issued by and for this
+		// URL, so it must match where clients connect. `.dev.vars` overrides it
+		// with http://localhost:8787 for `wrangler dev`.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-10.ayeshamughal2162.workers.dev",
+		// Which embedder the search tools use: "workers-ai" (bge-m3) here.
+		// The tests set it to "test", a deterministic embedder that needs no
+		// network (src/embeddings.ts).
+		"EMBEDDER": "workers-ai"
+	},
+	// Secrets, set with `wrangler secret put` and never committed:
+	// - BETTER_AUTH_SECRET: signs sessions and encrypts the JWT key.
+	//
+	// D1 holds auth data only: users, sessions, companies, members, OAuth
+	// clients and tokens. Business data now lives in Neon. Step 8 gets its own
+	// D1 database, so it can never change step 5's users while step 5 is graded.
+	// The KV notes namespace from steps 2 to 4 is gone with the notes tools.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-10-auth",
+			"database_id": "28a8f305-fd45-4e77-b1c0-62121e827070",
+			"migrations_dir": "migrations"
+		}
+	],
+	// The Worker reaches Neon only through Hyperdrive, as the stockroom_app
+	// connector role on the step-10 branch. Hyperdrive pools connections near
+	// Neon, so each request's connect is cheap. Query caching is OFF for this
+	// config (created with --caching-disabled): a cache keyed on the SQL text
+	// can't see app.tenant_id, so it could answer one company with another
+	// company's cached rows. Locally, `npm run dev` points this binding at
+	// APP_DATABASE_URL from .dev.vars instead.
+	//
+	// Step 7 added one binding per dedicated (enterprise) database. The tenant
+	// router (src/tenant-router.ts) picks it by the name in the company's
+	// tenants row. HYPERDRIVE_ENTERPRISE reaches the learn-mcp-enterprise Neon
+	// project (branch step-10), as its own stockroom_app role, caching off.
+	// Locally it points at ENTERPRISE_APP_DATABASE_URL from .dev.vars.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "afb8a693d1b54577836236aa327d0501"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "f0c214458ce74842b5c44151fd064397"
+		}
+	],
+	// Per-company cache (company settings), every key built by tenantKey()
+	// so it starts with org:<orgId>:. Neon stays the source of truth.
+	"kv_namespaces": [
+		{
+			"binding": "TENANT_KV",
+			"id": "43c9b13c1c93484d95e0ae37993e79ab"
+		}
+	],
+	// Workers AI, for embeddings (@cf/baai/bge-m3, 1,024 numbers per text).
+	// Search by meaning stays in Neon with pgvector; this only turns text
+	// into vectors.
+	"ai": { "binding": "AI" }
+}
