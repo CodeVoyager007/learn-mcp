@@ -1,0 +1,4 @@
+{
+  "@cf/baai/bge-m3": { "answerable": 10, "foundInTop3": 9, "offTopic": 2, "abstainedCorrectly": 2, "falseAbstentions": 0 },
+  "test-hashed-words-v1": { "answerable": 10, "foundInTop3": 2, "offTopic": 2, "abstainedCorrectly": 2, "falseAbstentions": 7 }
+}
