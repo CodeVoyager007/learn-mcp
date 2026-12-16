@@ -7,12 +7,16 @@ import type { ForTenant } from "./sales-db";
 
 // One line of plain text. Control characters (including newlines) are
 // refused, so a value can't start a new line in the rendered skill.
+// Checked in code, not with .regex(): that would put \p{Cc} into the tool's JSON
+// Schema, which some clients can't read, and they then fail to connect.
+const NOT_ONE_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
+
 const Line = z
   .string()
   .trim()
   .min(1)
   .max(200)
-  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, "Use one line of plain text.");
+  .refine((s) => !NOT_ONE_LINE.test(s), { message: "Use one line of plain text." });
 
 export const PlaybookChanges = z.strictObject({
   monthly_revenue_target: z.number().min(0).max(1_000_000_000).optional().describe("Revenue target per month, in the company's currency."),
