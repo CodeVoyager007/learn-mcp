@@ -1,0 +1,6 @@
+{
+  "about": "Step 18: the release gate. `npm run evals:gate` fails (exit 1) if the automated eval falls below these rates. Raise them as the descriptions improve; lower them only on purpose, with a line in CHANGELOG.md.",
+  "min_tool_pass_rate": 0.9,
+  "min_args_pass_rate": 0.8,
+  "min_live_pass_rate": 0.75
+}

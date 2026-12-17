@@ -1,0 +1,238 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Step 18: three environments.
+	// - The top level is DEV: `npm run dev` and the tests use it, with
+	//   .dev.vars. It is never deployed (npm run deploy goes to staging).
+	// - env.staging: learn-mcp-step-18-staging, its own D1, KV, Neon databases,
+	//   Hyperdrive, queues, Workflow and Durable Objects.
+	// - env.production: learn-mcp-step-18, the URL you submit.
+	// Bindings are not inherited by an environment in Wrangler, so each one
+	// lists them all again. Nothing is shared between environments.
+	"name": "learn-mcp-step-18-dev",
+	"main": "src/index.ts",
+	// Font files for the sign-in pages are bundled as raw bytes (see src/fonts.ts).
+	"rules": [
+		{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true },
+		{ "type": "Text", "globs": ["**/widgets/dist/*.html"], "fallthrough": true },
+		{ "type": "Text", "globs": ["**/skills/**/*.md"], "fallthrough": true }
+	],
+	// Set to the day this step was created. No nodejs_compat flag: Node.js
+	// compatibility is on by default for dates from 2026-08-04.
+	"compatibility_date": "2026-12-04",
+	// Step 17: Workers Logs (every console line, searchable) and traces (one
+	// trace per request, with our own spans for tools, database transactions,
+	// queue sends and Workflow calls). Sampling at 1 keeps every request; lower
+	// it if the volume grows.
+	"observability": {
+		"enabled": true,
+		"logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+		"traces": { "enabled": true, "head_sampling_rate": 1 }
+	},
+	// Serve on the workers.dev URL that NOTES.md and the token audience use,
+	// and no per-version preview URLs (they would be another, unlisted copy of
+	// the auth server).
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		// The public origin of this Worker. Tokens are issued by and for this
+		// URL, so it must match where clients connect. `.dev.vars` overrides it
+		// with http://localhost:8787 for `wrangler dev`.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-18-dev.ayeshamughal2162c.workers.dev",
+		// Step 16: browser origins allowed to call /mcp. Requests with no Origin
+		// header (Claude's and ChatGPT's servers) are not affected.
+		"ALLOWED_ORIGINS": "https://claude.ai,https://chatgpt.com",
+		// Which embedder the search tools use: "workers-ai" (bge-m3) here.
+		// The tests set it to "test", a deterministic embedder that needs no
+		// network (src/embeddings.ts).
+		"EMBEDDER": "workers-ai",
+		// Step 18: shown by /healthz, so you can see which environment answered.
+		"ENVIRONMENT": "dev"
+	},
+	// Secrets, set with `wrangler secret put` and never committed:
+	// - BETTER_AUTH_SECRET: signs sessions and encrypts the JWT key.
+	//
+	// D1 holds auth data only: users, sessions, companies, members, OAuth
+	// clients and tokens. Business data now lives in Neon. Step 8 gets its own
+	// D1 database, so it can never change step 5's users while step 5 is graded.
+	// The KV notes namespace from steps 2 to 4 is gone with the notes tools.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-18-dev-auth",
+			"database_id": "REPLACE-with-step-18-auth-D1-id",
+			"migrations_dir": "migrations"
+		}
+	],
+	// The Worker reaches Neon only through Hyperdrive, as the stockroom_app
+	// connector role on the step-18 database. Hyperdrive pools connections near
+	// Neon, so each request's connect is cheap. Query caching is OFF for this
+	// config (created with --caching-disabled): a cache keyed on the SQL text
+	// can't see app.tenant_id, so it could answer one company with another
+	// company's cached rows. Locally, `npm run dev` points this binding at
+	// APP_DATABASE_URL from .dev.vars instead.
+	//
+	// Step 7 added one binding per dedicated (enterprise) database. The tenant
+	// router (src/tenant-router.ts) picks it by the name in the company's
+	// tenants row. HYPERDRIVE_ENTERPRISE reaches the learn-mcp-enterprise Neon
+	// project (its step-18 database), as its own stockroom_app role, caching off.
+	// Locally it points at ENTERPRISE_APP_DATABASE_URL from .dev.vars.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "REPLACE-with-step-18-shared-hyperdrive-id"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "REPLACE-with-step-18-enterprise-hyperdrive-id"
+		}
+	],
+	// Per-company cache (company settings), every key built by tenantKey()
+	// so it starts with org:<orgId>:. Neon stays the source of truth.
+	"kv_namespaces": [
+		{
+			"binding": "TENANT_KV",
+			"id": "REPLACE-with-step-18-tenant-kv-id"
+		}
+	],
+	// Workers AI, for embeddings (@cf/baai/bge-m3, 1,024 numbers per text).
+	// Search by meaning stays in Neon with pgvector; this only turns text
+	// into vectors.
+	"ai": { "binding": "AI" },
+	// Step 11: one UserState Durable Object per signed-in user in one company,
+	// named org:<orgId>:user:<userId> by tenantObjectName(). It holds the
+	// user's draft order and their write-call count, both of which must be
+	// exact. SQLite-backed storage (new_sqlite_classes), the default for new
+	// classes. The class is exported from src/index.ts, this same Worker.
+	"durable_objects": {
+		"bindings": [
+			{ "name": "USER_STATE", "class_name": "UserState" },
+			// Step 15: one per company (org:<orgId>), for webhook subscriptions.
+			{ "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["UserState"] },
+		{ "tag": "v2", "new_sqlite_classes": ["CompanyEvents"] }
+	],
+	// Step 12: bulk imports. The tool is the producer; this same Worker is the
+	// consumer. The step number in the names keeps a later step (which copies
+	// this file) from consuming this step's messages.
+	// - max_batch_size 4: up to 4 messages (200 rows) per call of queue().
+	// - max_batch_timeout 3: or whatever arrived within 3 seconds.
+	// - max_retries 3: a message whose batch keeps failing is retried 3 times,
+	//   then moved to the dead-letter queue.
+	// - The dead-letter queue has a consumer too, which records those rows as
+	//   failed, so the import still finishes (unconsumed, it would keep them
+	//   for four days and then delete them).
+	"queues": {
+		"producers": [
+			{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-18-dev-order-imports" },
+			// Step 15: "publish this company's outbox" messages.
+			{ "binding": "EVENTS", "queue": "learn-mcp-step-18-dev-events" }
+		],
+		"consumers": [
+			{
+				"queue": "learn-mcp-step-18-dev-order-imports",
+				"max_batch_size": 4,
+				"max_batch_timeout": 3,
+				"max_retries": 3,
+				"dead_letter_queue": "learn-mcp-step-18-dev-order-imports-dlq"
+			},
+			{ "queue": "learn-mcp-step-18-dev-order-imports-dlq", "max_batch_size": 4, "max_batch_timeout": 3, "max_retries": 3 },
+			{
+				"queue": "learn-mcp-step-18-dev-events",
+				"max_batch_size": 8,
+				"max_batch_timeout": 2,
+				"max_retries": 4,
+				"dead_letter_queue": "learn-mcp-step-18-dev-events-dlq"
+			},
+			{ "queue": "learn-mcp-step-18-dev-events-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 }
+		]
+	},
+	// Step 13: the year-end report as a Workflow in this same Worker. The
+	// step number in the name keeps later steps' runs apart from this one's.
+	"workflows": [{ "name": "learn-mcp-step-18-dev-sales-report", "binding": "SALES_REPORT", "class_name": "SalesReportWorkflow" }],
+	// Step 16: a per-user cap on all /mcp calls, reads included, keyed by the
+	// verified company and user. Writes also keep step 11's exact limit in the
+	// user's Durable Object. namespace_id is any number unique in your account.
+	"ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1018", "simple": { "limit": 120, "period": 60 } }],
+	// Step 18: a custom domain is optional. With one on this Cloudflare
+	// account, add to env.production:
+	//   "routes": [{ "pattern": "mcp.example.com", "custom_domain": true }]
+	// and set its BETTER_AUTH_URL to https://mcp.example.com. Every connector
+	// then has to reconnect, because tokens are issued for one URL.
+	"env": {
+		"staging": {
+			"name": "learn-mcp-step-18-staging",
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-18-staging.ayeshamughal2162c.workers.dev",
+				"ALLOWED_ORIGINS": "https://claude.ai,https://chatgpt.com",
+				"EMBEDDER": "workers-ai",
+				"ENVIRONMENT": "staging"
+			},
+			"d1_databases": [{ "binding": "AUTH_DB", "database_name": "learn-mcp-step-18-staging-auth", "database_id": "c3d39d30-f0e1-49d9-ba58-173404c64461", "migrations_dir": "migrations" }],
+			"hyperdrive": [
+				{ "binding": "HYPERDRIVE", "id": "8fd81700380a4c0284a3035b1a18c779" },
+				{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "92d4a5a550644ec0818c73473b91bc0b" }
+			],
+			"kv_namespaces": [{ "binding": "TENANT_KV", "id": "9246e23b040c46f88935a898b5bf63ff" }],
+			"ai": { "binding": "AI" },
+			"durable_objects": {
+				"bindings": [
+					{ "name": "USER_STATE", "class_name": "UserState" },
+					{ "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+				]
+			},
+			"queues": {
+				"producers": [
+					{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-18-staging-order-imports" },
+					{ "binding": "EVENTS", "queue": "learn-mcp-step-18-staging-events" }
+				],
+				"consumers": [
+					{ "queue": "learn-mcp-step-18-staging-order-imports", "max_batch_size": 4, "max_batch_timeout": 3, "max_retries": 3, "dead_letter_queue": "learn-mcp-step-18-staging-order-imports-dlq" },
+					{ "queue": "learn-mcp-step-18-staging-order-imports-dlq", "max_batch_size": 4, "max_batch_timeout": 3, "max_retries": 3 },
+					{ "queue": "learn-mcp-step-18-staging-events", "max_batch_size": 8, "max_batch_timeout": 2, "max_retries": 4, "dead_letter_queue": "learn-mcp-step-18-staging-events-dlq" },
+					{ "queue": "learn-mcp-step-18-staging-events-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 }
+				]
+			},
+			"workflows": [{ "name": "learn-mcp-step-18-staging-sales-report", "binding": "SALES_REPORT", "class_name": "SalesReportWorkflow" }],
+			"ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1181", "simple": { "limit": 120, "period": 60 } }]
+		},
+		"production": {
+			"name": "learn-mcp-step-18",
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-18.ayeshamughal2162c.workers.dev",
+				"ALLOWED_ORIGINS": "https://claude.ai,https://chatgpt.com",
+				"EMBEDDER": "workers-ai",
+				"ENVIRONMENT": "production"
+			},
+			"d1_databases": [{ "binding": "AUTH_DB", "database_name": "learn-mcp-step-18-auth", "database_id": "5e57e900-72ec-40d4-896a-466e0cbfdc03", "migrations_dir": "migrations" }],
+			"hyperdrive": [
+				{ "binding": "HYPERDRIVE", "id": "b81af20c61334b42a8684452ad2b76b4" },
+				{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "cdc3cf8bd2c7488686c89ff5f25270e8" }
+			],
+			"kv_namespaces": [{ "binding": "TENANT_KV", "id": "b9d54d19a4684a8cb686ad81073ee6a6" }],
+			"ai": { "binding": "AI" },
+			"durable_objects": {
+				"bindings": [
+					{ "name": "USER_STATE", "class_name": "UserState" },
+					{ "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+				]
+			},
+			"queues": {
+				"producers": [
+					{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-18-order-imports" },
+					{ "binding": "EVENTS", "queue": "learn-mcp-step-18-events" }
+				],
+				"consumers": [
+					{ "queue": "learn-mcp-step-18-order-imports", "max_batch_size": 4, "max_batch_timeout": 3, "max_retries": 3, "dead_letter_queue": "learn-mcp-step-18-order-imports-dlq" },
+					{ "queue": "learn-mcp-step-18-order-imports-dlq", "max_batch_size": 4, "max_batch_timeout": 3, "max_retries": 3 },
+					{ "queue": "learn-mcp-step-18-events", "max_batch_size": 8, "max_batch_timeout": 2, "max_retries": 4, "dead_letter_queue": "learn-mcp-step-18-events-dlq" },
+					{ "queue": "learn-mcp-step-18-events-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 }
+				]
+			},
+			"workflows": [{ "name": "learn-mcp-step-18-sales-report", "binding": "SALES_REPORT", "class_name": "SalesReportWorkflow" }],
+			"ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1182", "simple": { "limit": 120, "period": 60 } }]
+		}
+	}
+}
