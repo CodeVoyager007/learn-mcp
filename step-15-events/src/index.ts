@@ -1,0 +1,109 @@
+import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpHandler } from "agents/mcp/server";
+import { getAuth } from "./auth";
+import { AUTH_BASE_PATH } from "./auth-config";
+import { handleFont } from "./fonts";
+import { handleImportQueue } from "./import-consumer";
+import { handleEventsQueue } from "./event-publisher";
+import { handlePage } from "./pages";
+import { createServer } from "./server";
+import { resolveTenant, TenantError, tenantAuthInfo, tenantFromAuthInfo } from "./tenant";
+import { readTenantRecord } from "./tenant-registry";
+import { connectionStringFor, routeTenant, TenantRoutingError } from "./tenant-router";
+import { maybeStartReportTask } from "./report-tasks";
+import { userStateFor } from "./user-state";
+
+// Step 11: the Durable Object class must be exported from the Worker's main
+// module so the USER_STATE binding can find it.
+export { UserState } from "./user-state";
+// Step 13: the Workflow class, for the SALES_REPORT binding.
+export { SalesReportWorkflow } from "./sales-report-workflow";
+// Step 15: one object per company for webhook subscriptions.
+export { CompanyEvents } from "./company-events";
+
+// Created once, when the Worker starts. The handler holds no request data:
+// it calls the factory for every request with that request's verified
+// tenant, so each request gets its own McpServer scoped to one user.
+const handler = createMcpHandler((ctx) => createServer(tenantFromAuthInfo(ctx.authInfo)), {
+  route: "/mcp",
+  // Clients on pre-2026-07-28 protocol versions get a fresh server per POST
+  // and no session, so older Claude or ChatGPT builds can still connect.
+  legacy: "stateless",
+});
+
+// Wraps /mcp: no valid token, no MCP. requireMcpAuth checks the token's
+// signature against our own JWKS, its issuer, its audience (this /mcp URL)
+// and expiry. A missing or bad token gets a 401 whose WWW-Authenticate
+// header points to our protected-resource metadata, which is how Claude and
+// ChatGPT discover where to sign the user in.
+let protectedMcp: ((request: Request) => Promise<Response>) | null = null;
+
+function getProtectedMcp(env: Env): (request: Request) => Promise<Response> {
+  protectedMcp ??= requireMcpAuth(
+    getAuth(),
+    async (request, claims) => {
+      let tenant;
+      try {
+        tenant = await resolveTenant(env.AUTH_DB, claims, (orgId) => readTenantRecord(env.HYPERDRIVE.connectionString, orgId));
+      } catch (error) {
+        if (error instanceof TenantError) return jsonRpcError(error.status, error.message);
+        throw error;
+      }
+      // Check the route before any tool runs, so a company whose database
+      // binding is missing gets one clear error instead of a failure per tool.
+      try {
+        connectionStringFor(env, tenant);
+      } catch (error) {
+        if (!(error instanceof TenantRoutingError)) throw error;
+        console.error("tenant routing failed", { orgId: tenant.orgId, requestId: tenant.requestId, message: error.message });
+        return jsonRpcError(503, "This company's database isn't reachable right now. Contact Stockroom support.");
+      }
+      // Step 14: a Tasks-aware client calling generate_sales_report gets a
+      // task handle from here (see src/report-tasks.ts for why).
+      const task = await maybeStartReportTask(request, tenant, {
+        sales: routeTenant(env, tenant),
+        workflow: env.SALES_REPORT,
+        checkWrite: () => userStateFor(env.USER_STATE, tenant).checkWrite(),
+      });
+      if (task) return task;
+      const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+      return handler.fetch(request, { authInfo: tenantAuthInfo(token, claims, tenant) });
+    },
+    { resource: `${env.BETTER_AUTH_URL}/mcp`, issuer: `${env.BETTER_AUTH_URL}${AUTH_BASE_PATH}` },
+  );
+  return protectedMcp;
+}
+
+function jsonRpcError(status: 401 | 403 | 503, message: string): Response {
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message } }, { status });
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === "/mcp") return getProtectedMcp(env)(request);
+
+    // Better Auth serves its API under /api/auth, plus the discovery
+    // documents clients fetch from the root (/.well-known/...).
+    if (pathname.startsWith(`${AUTH_BASE_PATH}/`) || pathname.startsWith("/.well-known/")) {
+      return getAuth().handler(request);
+    }
+
+    const font = handleFont(request);
+    if (font) return font;
+
+    const page = await handlePage(request, env);
+    if (page) return page;
+
+    return new Response("Not found", { status: 404 });
+  },
+
+  // Step 12: the consumer for the order-imports queue and its dead-letter
+  // queue. Both are bound to this same Worker in wrangler.jsonc.
+  // Step 15 adds the events queue and its dead-letter queue.
+  async queue(batch, env) {
+    if (batch.queue.includes("-events")) await handleEventsQueue(batch, env);
+    else await handleImportQueue(batch, env);
+  },
+} satisfies ExportedHandler<Env>;

@@ -1,0 +1,11 @@
+{
+  "about": "Six more fresh questions, written after the live wifi result (0.454) and NOT used to choose the 0.50 threshold. Three on-topic questions in different wording, and three off-topic. Run once with EVAL_QUESTIONS=evals/holdout2.json npm run eval:retrieval. Whatever the numbers are, they are recorded in NOTES.md and the threshold is not tuned further.",
+  "questions": [
+    { "id": "h2-1", "set": "standard", "question": "The rice we delivered was past its expiry date. How quickly must the shop tell us?", "expect": { "document": "returns", "line": 5 } },
+    { "id": "h2-2", "set": "standard", "question": "How many times does a new buyer have to pay on the doorstep before we let them buy on account?", "expect": { "document": "credit-terms", "line": 3 } },
+    { "id": "h2-3", "set": "wholesale", "question": "What extra do we charge a client who is more than two months behind on paying us?", "expect": { "document": "credit-terms", "line": 7 } },
+    { "id": "h2-4", "set": "standard", "question": "Where can I find the Karachi branch manager's phone number?", "expect": "abstain" },
+    { "id": "h2-5", "set": "wholesale", "question": "What is the weather forecast for Lahore this weekend?", "expect": "abstain" },
+    { "id": "h2-6", "set": "standard", "question": "How do I reset the password on my work laptop?", "expect": "abstain" }
+  ]
+}
