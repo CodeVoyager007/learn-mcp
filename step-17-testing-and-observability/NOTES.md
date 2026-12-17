@@ -47,6 +47,8 @@ and exited 1. After undoing the edit it printed `Architecture check passed: rule
 
 `ci/step-17-ci.yml`, copied to `.github/workflows/step-17-ci.yml` at the repository root: on every push that touches this step it runs the architecture check, a typecheck and the whole test suite (cross-tenant suite included) against a pgvector Postgres service. No Neon and no secrets: `test/ci/prepare-db.sh` builds the two test databases the way Neon has them, and `test/ci/neon-http-standin.mjs` answers the test helpers' Neon HTTP queries from that Postgres.
 
+CI passing on GitHub Actions: screenshots/ci-pass.png
+
 ## Tests
 
 `npm test`: 288 of 288 passed in 21 files locally. The same suite through the CI path (`test/ci/prepare-db.sh`, the stand-in, `npm run test:ci`) also passed 277 of 277 before the unit and architecture tests were added. Against the step 17 Neon databases (remote), the suite was run once: 253 passed, 35 failed across 11 files, every failure Neon connectivity (30 second timeouts, `Connection terminated unexpectedly`, or 500 `fetch failed`), with no assertion failures and no rerun.
@@ -55,7 +57,8 @@ and exited 1. After undoing the edit it printed `Architecture check passed: rule
 
 - `claude.png`: top products for 2026 in the sales chart widget.
 - `chatgpt.png` and `screenshots/`: the same question in ChatGPT.
-- Not captured yet: a passing CI run, eval results and a trace.
+- `screenshots/ci-pass.png`: the passing CI run on GitHub Actions.
+- Not captured yet: eval results and a trace.
 - In the ChatGPT pictures I blacked out my sidebar and any email addresses.
 
 ## Defence video
