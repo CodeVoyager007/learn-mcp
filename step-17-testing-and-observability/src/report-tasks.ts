@@ -146,7 +146,7 @@ export function registerReportTasks(server: McpServer, tenant: TenantContext, sa
       title: "Confirm a long sales report",
       description:
         "Answer the question a sales report longer than a year asks before it is built: confirm true to build it, false to cancel it. Only the user who started the report can answer, and only while get_report_status shows awaiting_confirmation. Ask the user first; don't answer for them.",
-      inputSchema: z.strictObject({ run_id: z.string().refine((s) => z.uuid().safeParse(s).success, { message: "run_id must be a run_id this server returned." }).describe("The report's run_id."), confirm: z.boolean().describe("true builds the report, false cancels it.") }),
+      inputSchema: z.strictObject({ run_id: z.uuid({ error: "run_id must be a run_id this server returned." }).describe("The report's run_id."), confirm: z.boolean().describe("true builds the report, false cancels it.") }),
       outputSchema: z.object({ run_id: z.string(), answer_sent: z.boolean() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },

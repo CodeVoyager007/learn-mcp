@@ -253,7 +253,7 @@ export function registerReportTools(server: McpServer, tenant: TenantContext, sa
       title: "Check a sales report",
       description:
         "Show where one of the company's sales report runs is: its status (queued, running, awaiting_confirmation, awaiting_approval, published, refused, expired, failed or cancelled), the step it's on, any problem and what to do about it, and once built, a short summary of the report. Leave run_id out for the company's latest report.",
-      inputSchema: z.strictObject({ run_id: z.string().refine((s) => z.uuid().safeParse(s).success, { message: "run_id must be a run_id this server returned." }).optional().describe("The run_id from start_sales_report or generate_sales_report. Leave out for the latest.") }),
+      inputSchema: z.strictObject({ run_id: z.uuid({ error: "run_id must be a run_id this server returned." }).optional().describe("The run_id from start_sales_report or generate_sales_report. Leave out for the latest.") }),
       outputSchema: RunStatus,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       _meta: reportWidget,
@@ -277,7 +277,7 @@ export function registerReportTools(server: McpServer, tenant: TenantContext, sa
       title: "Approve a sales report",
       description:
         "Approve one of the company's sales reports so it is published. Admins only, and only while the report's status is awaiting_approval. Show the user the report summary from get_report_status first; the server then asks them to type publish, because a published report can't be withdrawn.",
-      inputSchema: z.strictObject({ run_id: z.string().refine((s) => z.uuid().safeParse(s).success, { message: "run_id must be a run_id this server returned." }).describe("The run_id of the report to approve."), ...approvalFields }),
+      inputSchema: z.strictObject({ run_id: z.uuid({ error: "run_id must be a run_id this server returned." }).describe("The run_id of the report to approve."), ...approvalFields }),
       outputSchema: z.object({ run_id: z.string(), approval_sent: z.boolean() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
