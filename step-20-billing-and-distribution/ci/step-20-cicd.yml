@@ -1,0 +1,135 @@
+# Step 18: CI/CD. Copy to .github/workflows/step-20-cicd.yml at the
+# repository root.
+#
+# - Every push and pull request touching step 18: architecture check,
+#   environments check, typecheck, the whole test suite (cross-tenant suite
+#   included) on a local Postgres. No secrets needed.
+# - A push to main that passes: the cross-tenant suite against the STAGING
+#   databases, then migrations and a deploy to staging.
+# - Production: run this workflow by hand (Actions, "step-20 CI/CD", Run
+#   workflow). It re-runs the cross-tenant suite against staging and the
+#   eval gate against the staging server, then waits for an approval on the
+#   "production" GitHub environment before it migrates and deploys.
+#
+# Secrets (repository Settings, Environments): see DEPLOY.md, section 8.
+name: step-20 CI/CD
+
+on:
+  push:
+    paths: ["step-20-billing-and-distribution/**", ".github/workflows/step-20-cicd.yml"]
+  pull_request:
+    paths: ["step-20-billing-and-distribution/**", ".github/workflows/step-20-cicd.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-20-billing-and-distribution
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ci-superuser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-20-billing-and-distribution/package-lock.json
+      - run: npm ci
+      - run: bash scripts/check-architecture.sh
+      - run: node scripts/check-environments.mjs
+      - run: bash test/ci/prepare-db.sh
+      - run: node test/ci/neon-http-standin.mjs &
+      - run: npm run build:widgets && npx tsc
+      - run: npm run test:ci
+
+  staging:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # The test suite and the migration scripts read these instead of .dev.vars.
+      TEST_OWNER_DATABASE_URL: ${{ secrets.STAGING_OWNER_DATABASE_URL }}
+      TEST_APP_DATABASE_URL: ${{ secrets.STAGING_APP_DATABASE_URL }}
+      TEST_ENTERPRISE_OWNER_DATABASE_URL: ${{ secrets.STAGING_ENTERPRISE_OWNER_DATABASE_URL }}
+      TEST_ENTERPRISE_APP_DATABASE_URL: ${{ secrets.STAGING_ENTERPRISE_APP_DATABASE_URL }}
+      OWNER_DATABASE_URL: ${{ secrets.STAGING_OWNER_DATABASE_URL }}
+      ENTERPRISE_OWNER_DATABASE_URL: ${{ secrets.STAGING_ENTERPRISE_OWNER_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-20-billing-and-distribution/package-lock.json
+      - run: npm ci
+      - name: Migrate the staging databases
+        run: npm run db:migrate:all && npx wrangler d1 migrations apply learn-mcp-step-20-staging-auth --env staging --remote
+      - name: Cross-tenant suite against the staging databases
+        run: npm run build:widgets && npx vitest run tests/tenancy
+      - name: Deploy to staging
+        run: npm run deploy:staging
+      - name: Health check
+        run: curl -fsS "${{ vars.STAGING_URL }}/healthz"
+
+  production:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    # Add yourself as a required reviewer on this GitHub environment: the job
+    # then waits for your approval before any step below runs.
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TEST_OWNER_DATABASE_URL: ${{ secrets.STAGING_OWNER_DATABASE_URL }}
+      TEST_APP_DATABASE_URL: ${{ secrets.STAGING_APP_DATABASE_URL }}
+      TEST_ENTERPRISE_OWNER_DATABASE_URL: ${{ secrets.STAGING_ENTERPRISE_OWNER_DATABASE_URL }}
+      TEST_ENTERPRISE_APP_DATABASE_URL: ${{ secrets.STAGING_ENTERPRISE_APP_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-20-billing-and-distribution/package-lock.json
+      - run: npm ci
+      - name: Cross-tenant suite against the staging databases
+        run: npm run build:widgets && npx vitest run tests/tenancy
+      - name: Eval gate against the staging server
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_MCP_URL: ${{ vars.STAGING_URL }}/mcp
+          EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+        run: npm run evals:gate
+      - name: Migrate the production databases
+        env:
+          OWNER_DATABASE_URL: ${{ secrets.PRODUCTION_OWNER_DATABASE_URL }}
+          ENTERPRISE_OWNER_DATABASE_URL: ${{ secrets.PRODUCTION_ENTERPRISE_OWNER_DATABASE_URL }}
+        run: npm run db:migrate:all && npx wrangler d1 migrations apply learn-mcp-step-20-auth --env production --remote
+      - name: Deploy to production
+        run: npm run deploy:production
+      - name: Health check
+        run: curl -fsS "${{ vars.PRODUCTION_URL }}/healthz"

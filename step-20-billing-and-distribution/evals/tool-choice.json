@@ -1,0 +1,309 @@
+{
+  "about": "Step 17: 30 prompts from a sales manager and staff, each with the tool the model should choose, arguments it should pass (a subset is enough) and the widget that tool shows. read_only marks prompts that are safe for the live run through the MCP connector.",
+  "prompts": [
+    {
+      "id": "s01",
+      "persona": "manager",
+      "prompt": "Show me our revenue for each month of 2025.",
+      "expected_tool": "get_sales_summary",
+      "expected_args": {
+        "group_by": "month"
+      },
+      "expected_widget": "sales-chart",
+      "read_only": true
+    },
+    {
+      "id": "s02",
+      "persona": "manager",
+      "prompt": "Which products brought in the most money this year?",
+      "expected_tool": "get_sales_summary",
+      "expected_args": {
+        "group_by": "product"
+      },
+      "expected_widget": "sales-chart",
+      "read_only": true
+    },
+    {
+      "id": "s03",
+      "persona": "manager",
+      "prompt": "Who are our biggest customers by revenue?",
+      "expected_tool": "get_sales_summary",
+      "expected_args": {
+        "group_by": "customer"
+      },
+      "expected_widget": "sales-chart",
+      "read_only": true
+    },
+    {
+      "id": "s04",
+      "persona": "staff",
+      "prompt": "List the orders Karachi Foods placed.",
+      "expected_tool": "list_orders",
+      "expected_args": {
+        "customer": "Karachi"
+      },
+      "expected_widget": "orders-table",
+      "read_only": true
+    },
+    {
+      "id": "s05",
+      "persona": "staff",
+      "prompt": "What orders came in between 1 and 15 November 2026?",
+      "expected_tool": "list_orders",
+      "expected_args": {
+        "start_date": "2026-11-01",
+        "end_date": "2026-11-15"
+      },
+      "expected_widget": "orders-table",
+      "read_only": true
+    },
+    {
+      "id": "s06",
+      "persona": "manager",
+      "prompt": "Which customers haven't ordered in a while?",
+      "expected_tool": "answer_business_question",
+      "expected_args": {
+        "question": "lapsed_customers"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s07",
+      "persona": "manager",
+      "prompt": "Break down revenue by city.",
+      "expected_tool": "answer_business_question",
+      "expected_args": {
+        "question": "revenue_by_city"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s08",
+      "persona": "manager",
+      "prompt": "What's our average order value?",
+      "expected_tool": "answer_business_question",
+      "expected_args": {
+        "question": "average_order_value"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s09",
+      "persona": "manager",
+      "prompt": "Are there products we stock that never sold?",
+      "expected_tool": "answer_business_question",
+      "expected_args": {
+        "question": "products_not_sold"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s10",
+      "persona": "staff",
+      "prompt": "What tables and columns does our sales data have?",
+      "expected_tool": "describe_schema",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s11",
+      "persona": "staff",
+      "prompt": "What's our policy on discounts for bulk buyers?",
+      "expected_tool": "search_sales_policy",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s12",
+      "persona": "staff",
+      "prompt": "Find me a tea product suitable for gifting.",
+      "expected_tool": "find_products",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s13",
+      "persona": "staff",
+      "prompt": "I want to place an order for a customer, show me the order form.",
+      "expected_tool": "prepare_order",
+      "expected_args": {},
+      "expected_widget": "order-form",
+      "read_only": true
+    },
+    {
+      "id": "s14",
+      "persona": "staff",
+      "prompt": "Create an order for customer 12: 3 bags of RICE-5.",
+      "expected_tool": "create_order",
+      "expected_args": {
+        "customer_id": 12
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s15",
+      "persona": "staff",
+      "prompt": "Add 2 TEA-950 to my draft order.",
+      "expected_tool": "add_to_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s16",
+      "persona": "staff",
+      "prompt": "What's in my draft order right now?",
+      "expected_tool": "view_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s17",
+      "persona": "staff",
+      "prompt": "Submit my draft as an order.",
+      "expected_tool": "submit_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s18",
+      "persona": "staff",
+      "prompt": "Throw away my draft order.",
+      "expected_tool": "clear_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s19",
+      "persona": "manager",
+      "prompt": "Build the sales report for 2025 to 2026.",
+      "expected_tool": "generate_sales_report",
+      "expected_args": {
+        "first_year": 2025,
+        "last_year": 2026
+      },
+      "expected_widget": "task-status",
+      "read_only": false
+    },
+    {
+      "id": "s20",
+      "persona": "manager",
+      "prompt": "How is the year-end report I started going?",
+      "expected_tool": "get_report_status",
+      "expected_args": {},
+      "expected_widget": "task-status",
+      "read_only": true
+    },
+    {
+      "id": "s21",
+      "persona": "manager",
+      "prompt": "What are my company's settings, like currency and fiscal year?",
+      "expected_tool": "get_company_settings",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s22",
+      "persona": "manager",
+      "prompt": "Change our currency to USD.",
+      "expected_tool": "update_company_settings",
+      "expected_args": {
+        "currency": "USD"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s23",
+      "persona": "manager",
+      "prompt": "Who is in my company and what are their roles?",
+      "expected_tool": "list_company_members",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s24",
+      "persona": "manager",
+      "prompt": "Invite sara@example.com to my company as a member.",
+      "expected_tool": "invite_member",
+      "expected_args": {
+        "email": "sara@example.com"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s25",
+      "persona": "manager",
+      "prompt": "Remove ali@example.com from the company.",
+      "expected_tool": "remove_member",
+      "expected_args": {
+        "email": "ali@example.com"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "s26",
+      "persona": "manager",
+      "prompt": "Which companies can I switch between?",
+      "expected_tool": "list_my_companies",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s27",
+      "persona": "manager",
+      "prompt": "What happened recently in my company?",
+      "expected_tool": "list_recent_events",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s28",
+      "persona": "manager",
+      "prompt": "Show me the last calls made to remove_member in the audit log.",
+      "expected_tool": "list_audit_log",
+      "expected_args": {
+        "tool": "remove_member"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s29",
+      "persona": "manager",
+      "prompt": "Did my order import finish? The id is 5b0f7c34-6f11-4a3e-9d1c-2a7c3e9b8f10.",
+      "expected_tool": "get_import_status",
+      "expected_args": {
+        "import_id": "5b0f7c34-6f11-4a3e-9d1c-2a7c3e9b8f10"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "s30",
+      "persona": "manager",
+      "prompt": "Compare the flat sales table with the normalized tables for me.",
+      "expected_tool": "compare_designs",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    }
+  ]
+}
