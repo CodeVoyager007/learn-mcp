@@ -1,0 +1,8 @@
+{
+  "about": "Three fresh questions that were NOT used to choose the threshold. Run once with EVAL_QUESTIONS=evals/holdout.json npm run eval:retrieval, after the threshold was fixed at 0.45. The result is recorded in NOTES.md as it came out, pass or fail.",
+  "questions": [
+    { "id": "hold-1", "set": "standard", "question": "My customer bought 60 bags of atta in one go. Do they get anything extra off?", "expect": { "document": "discounts", "line": 8 } },
+    { "id": "hold-2", "set": "wholesale", "question": "Can a sales rep raise a client's credit ceiling on their own?", "expect": { "document": "credit-terms", "line": 6 } },
+    { "id": "hold-3", "set": "standard", "question": "What time does the Karachi office close on Fridays?", "expect": "abstain" }
+  ]
+}

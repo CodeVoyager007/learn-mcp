@@ -1,0 +1,58 @@
+# Step 17: runs on every push and pull request that touches step 17.
+# Copy this file to .github/workflows/step-17-ci.yml at the repository root
+# (GitHub only reads workflows from there).
+#
+# It runs the whole test suite, including the cross-tenant suite, against a
+# Postgres service with pgvector (no Neon, no secrets: test/ci/ explains how),
+# then the architecture check.
+name: step-17 tests
+
+on:
+  push:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-ci.yml"]
+  pull_request:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ci-superuser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - name: Architecture check
+        run: bash scripts/check-architecture.sh
+      - name: Test databases
+        run: bash test/ci/prepare-db.sh
+      - name: Neon HTTP stand-in
+        run: node test/ci/neon-http-standin.mjs &
+      - name: Typecheck
+        run: npm run build:widgets && npx tsc
+      - name: Tests, including the cross-tenant suite
+        run: npm run test:ci
