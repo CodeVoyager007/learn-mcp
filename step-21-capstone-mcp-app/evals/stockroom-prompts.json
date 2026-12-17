@@ -1,0 +1,265 @@
+{
+  "about": "25 prompts a stockroom worker or a manager would type, with the tool, the arguments that must be there and the screen each should open. npm run evals sends them to Claude with the live tool list; write tools are never run, only chosen.",
+  "prompts": [
+    {
+      "id": "w01",
+      "role": "worker",
+      "prompt": "How many bags of rice do we have left?",
+      "expected_tool": "list_stock",
+      "expected_args": {
+        "search": "rice"
+      },
+      "expected_widget": "stock-table",
+      "read_only": true
+    },
+    {
+      "id": "w02",
+      "role": "worker",
+      "prompt": "What's running low in the stockroom?",
+      "expected_tool": "list_stock",
+      "expected_args": {
+        "low_only": true
+      },
+      "expected_widget": "stock-table",
+      "read_only": true
+    },
+    {
+      "id": "w03",
+      "role": "worker",
+      "prompt": "We just sold 4 cartons of green tea, take them off the stock.",
+      "expected_tool": "record_stock_change",
+      "expected_args": {
+        "sku": "TEA",
+        "kind": "sold"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "w04",
+      "role": "worker",
+      "prompt": "A walk-in delivery came: 30 more small boxes. Add them.",
+      "expected_tool": "record_stock_change",
+      "expected_args": {
+        "kind": "received"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "w05",
+      "role": "worker",
+      "prompt": "Show me what happened to RICE-5 this week.",
+      "expected_tool": "get_product_history",
+      "expected_args": {
+        "sku": "RICE-5"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "w06",
+      "role": "worker",
+      "prompt": "What should we order this week?",
+      "expected_tool": "suggest_reorders",
+      "expected_args": {},
+      "expected_widget": "reorder-form",
+      "read_only": true
+    },
+    {
+      "id": "w07",
+      "role": "worker",
+      "prompt": "Put 40 bags of RICE-5 on the order list.",
+      "expected_tool": "add_to_po_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "w08",
+      "role": "worker",
+      "prompt": "What's on my purchase order draft so far?",
+      "expected_tool": "view_po_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "w09",
+      "role": "worker",
+      "prompt": "The draft looks right, send it for approval with the note 'before Eid rush'.",
+      "expected_tool": "submit_po_draft",
+      "expected_args": {
+        "note": "Eid"
+      },
+      "expected_widget": "po-card",
+      "read_only": false
+    },
+    {
+      "id": "w10",
+      "role": "worker",
+      "prompt": "Throw away my order draft, I'll start over.",
+      "expected_tool": "clear_po_draft",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "w11",
+      "role": "worker",
+      "prompt": "PO-0001's boxes arrived, mark them received.",
+      "expected_tool": "record_po_receipt",
+      "expected_args": {
+        "po_number": "PO-0001"
+      },
+      "expected_widget": "po-card",
+      "read_only": false
+    },
+    {
+      "id": "w12",
+      "role": "worker",
+      "prompt": "Who do we buy tea from, and what are their terms?",
+      "expected_tool": "list_suppliers",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "w13",
+      "role": "worker",
+      "prompt": "Has PO-0002 been approved yet?",
+      "expected_tool": "get_purchase_order",
+      "expected_args": {
+        "po_number": "PO-0002"
+      },
+      "expected_widget": "po-card",
+      "read_only": true
+    },
+    {
+      "id": "m01",
+      "role": "manager",
+      "prompt": "Give me the stockroom dashboard.",
+      "expected_tool": "inventory_overview",
+      "expected_args": {},
+      "expected_widget": "inventory-kpis",
+      "read_only": true
+    },
+    {
+      "id": "m02",
+      "role": "manager",
+      "prompt": "Which purchase orders are waiting for me to approve?",
+      "expected_tool": "list_purchase_orders",
+      "expected_args": {
+        "status": "awaiting_approval"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "m03",
+      "role": "manager",
+      "prompt": "Approve PO-0002.",
+      "expected_tool": "decide_purchase_order",
+      "expected_args": {
+        "po_number": "PO-0002",
+        "decision": "approve"
+      },
+      "expected_widget": "po-card",
+      "read_only": false
+    },
+    {
+      "id": "m04",
+      "role": "manager",
+      "prompt": "Reject PO-0003, we have enough tea until January.",
+      "expected_tool": "decide_purchase_order",
+      "expected_args": {
+        "po_number": "PO-0003",
+        "decision": "reject"
+      },
+      "expected_widget": "po-card",
+      "read_only": false
+    },
+    {
+      "id": "m05",
+      "role": "manager",
+      "prompt": "We counted the A4 labels: 3 packs are torn. Write them off.",
+      "expected_tool": "record_stock_change",
+      "expected_args": {
+        "kind": "adjusted"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "m06",
+      "role": "manager",
+      "prompt": "Add a new product: SUGAR-1, 1 kg sugar, cost 160, reorder at 30, order 100 at a time, from Indus Grains.",
+      "expected_tool": "add_product",
+      "expected_args": {
+        "sku": "SUGAR-1"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "m07",
+      "role": "manager",
+      "prompt": "Add Lahore Paper Co as a supplier, 5 days lead time, email orders@lahorepaper.example.",
+      "expected_tool": "add_supplier",
+      "expected_args": {
+        "name": "Lahore Paper"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "m08",
+      "role": "manager",
+      "prompt": "Count items as low 10 units before their reorder point.",
+      "expected_tool": "update_company_settings",
+      "expected_args": {
+        "low_stock_buffer": 10
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "m09",
+      "role": "manager",
+      "prompt": "Invite sara@example.com to help in the stockroom.",
+      "expected_tool": "invite_member",
+      "expected_args": {
+        "email": "sara@example.com"
+      },
+      "expected_widget": null,
+      "read_only": false
+    },
+    {
+      "id": "m10",
+      "role": "manager",
+      "prompt": "How much of this month's plan have we used?",
+      "expected_tool": "get_my_plan",
+      "expected_args": {},
+      "expected_widget": "plan-usage",
+      "read_only": true
+    },
+    {
+      "id": "m11",
+      "role": "manager",
+      "prompt": "Who did what in the app today?",
+      "expected_tool": "list_audit_log",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "m12",
+      "role": "manager",
+      "prompt": "Who works in this company on Stockroom?",
+      "expected_tool": "list_company_members",
+      "expected_args": {},
+      "expected_widget": null,
+      "read_only": true
+    }
+  ]
+}

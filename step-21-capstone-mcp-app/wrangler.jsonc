@@ -1,0 +1,106 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Stockroom Inventory (step 21 capstone). Three environments:
+	// - The top level is DEV: `npm run dev` and the tests use it, with
+	//   .dev.vars. It is never deployed.
+	// - env.staging: learn-mcp-step-21-staging, its own D1, Neon database and
+	//   Hyperdrive config.
+	// - env.production: learn-mcp-step-21, the URL you submit.
+	// Bindings are not inherited by an environment in Wrangler, so each one
+	// lists them all again. Nothing is shared between environments.
+	"name": "learn-mcp-step-21-dev",
+	"main": "src/index.ts",
+	// Fonts for the sign-in pages are bundled as raw bytes (src/fonts.ts);
+	// widget pages are bundled as text.
+	"rules": [
+		{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true },
+		{ "type": "Text", "globs": ["**/widgets/dist/*.html"], "fallthrough": true }
+	],
+	"compatibility_date": "2026-12-04",
+	// Workers Logs and traces, every request (lower the sampling as volume grows).
+	"observability": {
+		"enabled": true,
+		"logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+		"traces": { "enabled": true, "head_sampling_rate": 1 }
+	},
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		// The public origin of this Worker; tokens are issued by and for it.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-21-dev.ayeshamughal2162c.workers.dev",
+		// Browser origins allowed to call /mcp. Server-to-server clients send none.
+		"ALLOWED_ORIGINS": "https://claude.ai,https://chatgpt.com",
+		"ENVIRONMENT": "dev",
+		// Self-serve billing (an extra, see NOTES.md). "hide" for a ChatGPT
+		// directory listing: limits stay, upgrade links go.
+		"UPGRADE_LINKS": "show",
+		"STRIPE_PRICE_PRO": "price_REPLACE-with-dev-pro-price-id",
+		"STRIPE_PRICE_TEAM": "price_REPLACE-with-dev-team-price-id"
+	},
+	// Secrets (wrangler secret put, never committed): BETTER_AUTH_SECRET,
+	// REQUEST_STATE_KEY, STRIPE_SECRET_KEY (test mode), STRIPE_WEBHOOK_SECRET.
+	//
+	// D1 holds sign-in data only: users, sessions, companies, members, OAuth
+	// clients and tokens.
+	"d1_databases": [
+		{ "binding": "AUTH_DB", "database_name": "learn-mcp-step-21-dev-auth", "database_id": "REPLACE-with-dev-auth-D1-id", "migrations_dir": "migrations" }
+	],
+	// Neon, reached only through Hyperdrive as the stockroom_app connector
+	// role, query caching OFF (a cache keyed on SQL text can't see which
+	// company a transaction is for). Locally this points at APP_DATABASE_URL.
+	"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE-with-dev-hyperdrive-id" }],
+	// UserState: one per user in one company (org:<orgId>:user:<userId>), for
+	// the purchase-order draft and the write limit. CompanyUsage: one per
+	// company (org:<orgId>), for the monthly usage count.
+	"durable_objects": {
+		"bindings": [
+			{ "name": "USER_STATE", "class_name": "UserState" },
+			{ "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyUsage"] }],
+	// A per-user cap on all /mcp calls, keyed by the verified company and user.
+	"ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1021", "simple": { "limit": 120, "period": 60 } }],
+	"env": {
+		"staging": {
+			"name": "learn-mcp-step-21-staging",
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.ayeshamughal2162c.workers.dev",
+				"ALLOWED_ORIGINS": "https://claude.ai,https://chatgpt.com",
+				"ENVIRONMENT": "staging",
+				"UPGRADE_LINKS": "show",
+				"STRIPE_PRICE_PRO": "price_REPLACE-with-staging-pro-price-id",
+				"STRIPE_PRICE_TEAM": "price_REPLACE-with-staging-team-price-id"
+			},
+			"d1_databases": [{ "binding": "AUTH_DB", "database_name": "learn-mcp-step-21-staging-auth", "database_id": "REPLACE-with-staging-auth-D1-id", "migrations_dir": "migrations" }],
+			"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE-with-staging-hyperdrive-id" }],
+			"durable_objects": {
+				"bindings": [
+					{ "name": "USER_STATE", "class_name": "UserState" },
+					{ "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+				]
+			},
+			"ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1211", "simple": { "limit": 120, "period": 60 } }]
+		},
+		"production": {
+			"name": "learn-mcp-step-21",
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-21.ayeshamughal2162c.workers.dev",
+				"ALLOWED_ORIGINS": "https://claude.ai,https://chatgpt.com",
+				"ENVIRONMENT": "production",
+				"UPGRADE_LINKS": "show",
+				"STRIPE_PRICE_PRO": "price_1UjfbdKvKPK96hsCNJ6jkn2y",
+				"STRIPE_PRICE_TEAM": "price_1UjfbdKvKPK96hsCBXLbOAek"
+			},
+			"d1_databases": [{ "binding": "AUTH_DB", "database_name": "learn-mcp-step-21-auth", "database_id": "27097cee-c6a5-4bef-99b0-47a9e99eca72", "migrations_dir": "migrations" }],
+			"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "f5ab89e5e62f49c3b2d2e169cc6bb7a0" }],
+			"durable_objects": {
+				"bindings": [
+					{ "name": "USER_STATE", "class_name": "UserState" },
+					{ "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+				]
+			},
+			"ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1212", "simple": { "limit": 120, "period": 60 } }]
+		}
+	}
+}

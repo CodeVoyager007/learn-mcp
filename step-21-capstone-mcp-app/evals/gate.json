@@ -1,0 +1,5 @@
+{
+  "min_tool_pass_rate": 0.88,
+  "min_args_pass_rate": 0.8,
+  "min_live_pass_rate": 0.75
+}

@@ -1,0 +1,33 @@
+# Copy to .dev.vars for `npm run dev`, the tests and the db: scripts.
+# Never commit .dev.vars.
+# Generate a secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+BETTER_AUTH_URL=http://localhost:8787
+# The HMAC key that seals confirmation requests (at least 32 characters).
+# Generate with: openssl rand -base64 48
+REQUEST_STATE_KEY=replace-with-another-long-random-string-of-48-chars
+# The OWNER role on your step-21 dev database (Neon console: Connect, direct
+# connection). Only the migration and seed scripts and the test setup use it.
+OWNER_DATABASE_URL=postgresql://neondb_owner:password@ep-example-123456.region.aws.neon.tech/stockroom_dev?sslmode=require
+# The stockroom_app CONNECTOR role on the same database. `npm run db:connector`
+# sets its password and writes this line for you. The Worker uses it, as the
+# local stand-in for Hyperdrive.
+APP_DATABASE_URL=postgresql://stockroom_app:password@ep-example-123456.region.aws.neon.tech/stockroom_dev?sslmode=require
+
+# `npm run evals` against your deployed server (use a test account).
+# EVAL_MCP_TOKEN: connect the MCP Inspector (npx @modelcontextprotocol/inspector)
+# to the /mcp URL, sign in, and copy the access token from its Auth tab. It
+# expires, so get a fresh one before each run. Claude API: `ant auth login`,
+# or set ANTHROPIC_API_KEY here.
+EVAL_MCP_URL=https://learn-mcp-step-21.your-subdomain.workers.dev/mcp
+EVAL_MCP_TOKEN=
+# ANTHROPIC_API_KEY=
+
+# Stripe, TEST MODE ONLY (the server refuses a live key). From the Stripe
+# dashboard with "Test mode" on: Developers, API keys (a secret key
+# sk_test_..., or a restricted key rk_test_... with write access to Checkout
+# Sessions only). STRIPE_WEBHOOK_SECRET comes from `stripe listen` locally,
+# or from the webhook endpoint you add in the dashboard (see DEPLOY.md).
+# Deployed copies are Wrangler secrets, never in wrangler.jsonc.
+STRIPE_SECRET_KEY=sk_test_your_test_key
+STRIPE_WEBHOOK_SECRET=whsec_your_signing_secret
