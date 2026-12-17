@@ -188,7 +188,7 @@ export function registerImportTools(server: McpServer, tenant: TenantContext, sa
       title: "See how an order import is going",
       description:
         "Show how one of the user's own bulk imports is going: rows created, rows failed with the reasons, and whether it has finished. Leave import_id out for the user's latest import. Failures are summarized: the most common reasons with counts and the first few line numbers.",
-      inputSchema: z.strictObject({ import_id: z.uuid({ error: "import_id must be the import_id bulk_import_orders returned." }).optional().describe("The import_id bulk_import_orders returned. Leave out for the latest import.") }),
+      inputSchema: z.strictObject({ import_id: z.string().max(36).refine((s) => z.uuid().safeParse(s).success, { message: "import_id must be the import_id bulk_import_orders returned." }).optional().describe("The import_id bulk_import_orders returned. Leave out for the latest import.") }),
       outputSchema: z.object({
         import_id: z.string(),
         status: z.enum(["queued", "running", "finished", "stopped"]),
