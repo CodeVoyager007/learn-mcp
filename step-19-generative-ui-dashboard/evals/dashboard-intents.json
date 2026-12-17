@@ -1,0 +1,218 @@
+{
+  "about": "Step 19: 20 dashboard intents, each with the tool and widget that should answer it. Run with `npm run evals -- --set dashboard`; record the manual pass in evals/dashboard-manual.md.",
+  "prompts": [
+    {
+      "id": "d01",
+      "persona": "manager",
+      "prompt": "How did we do last quarter?",
+      "expected_tool": "review_sales_period",
+      "expected_args": {
+        "period": "last_quarter"
+      },
+      "expected_widget": "sales-dashboard",
+      "read_only": true
+    },
+    {
+      "id": "d02",
+      "persona": "manager",
+      "prompt": "Give me the monthly review for November.",
+      "expected_tool": "review_sales_period",
+      "expected_args": {
+        "period": "custom",
+        "start_date": "2026-11-01"
+      },
+      "expected_widget": "sales-dashboard",
+      "read_only": true
+    },
+    {
+      "id": "d03",
+      "persona": "manager",
+      "prompt": "Show me a dashboard for this year.",
+      "expected_tool": "review_sales_period",
+      "expected_args": {
+        "period": "this_year"
+      },
+      "expected_widget": "sales-dashboard",
+      "read_only": true
+    },
+    {
+      "id": "d04",
+      "persona": "manager",
+      "prompt": "How are we doing this month?",
+      "expected_tool": "get_sales_kpis",
+      "expected_args": {
+        "period": "this_month"
+      },
+      "expected_widget": "kpi-cards",
+      "read_only": true
+    },
+    {
+      "id": "d05",
+      "persona": "manager",
+      "prompt": "Are sales up compared with last month?",
+      "expected_tool": "get_sales_kpis",
+      "expected_args": {},
+      "expected_widget": "kpi-cards",
+      "read_only": true
+    },
+    {
+      "id": "d06",
+      "persona": "manager",
+      "prompt": "What's our revenue and order count for the last 30 days?",
+      "expected_tool": "get_sales_kpis",
+      "expected_args": {
+        "period": "last_30_days"
+      },
+      "expected_widget": "kpi-cards",
+      "read_only": true
+    },
+    {
+      "id": "d07",
+      "persona": "manager",
+      "prompt": "Quick numbers for last year, please.",
+      "expected_tool": "get_sales_kpis",
+      "expected_args": {
+        "period": "last_year"
+      },
+      "expected_widget": "kpi-cards",
+      "read_only": true
+    },
+    {
+      "id": "d08",
+      "persona": "manager",
+      "prompt": "Chart our revenue month by month for 2026.",
+      "expected_tool": "get_sales_summary",
+      "expected_args": {
+        "group_by": "month"
+      },
+      "expected_widget": "sales-chart",
+      "read_only": true
+    },
+    {
+      "id": "d09",
+      "persona": "manager",
+      "prompt": "Which products sell best?",
+      "expected_tool": "get_sales_summary",
+      "expected_args": {
+        "group_by": "product"
+      },
+      "expected_widget": "sales-chart",
+      "read_only": true
+    },
+    {
+      "id": "d10",
+      "persona": "manager",
+      "prompt": "Who are our top customers by revenue?",
+      "expected_tool": "get_sales_summary",
+      "expected_args": {
+        "group_by": "customer"
+      },
+      "expected_widget": "sales-chart",
+      "read_only": true
+    },
+    {
+      "id": "d11",
+      "persona": "manager",
+      "prompt": "Show me last week's orders.",
+      "expected_tool": "list_orders",
+      "expected_args": {},
+      "expected_widget": "orders-table",
+      "read_only": true
+    },
+    {
+      "id": "d12",
+      "persona": "manager",
+      "prompt": "Find the orders from Karachi Foods.",
+      "expected_tool": "list_orders",
+      "expected_args": {
+        "customer": "Karachi"
+      },
+      "expected_widget": "orders-table",
+      "read_only": true
+    },
+    {
+      "id": "d13",
+      "persona": "manager",
+      "prompt": "I need to take a new order for a customer.",
+      "expected_tool": "prepare_order",
+      "expected_args": {},
+      "expected_widget": "order-form",
+      "read_only": true
+    },
+    {
+      "id": "d14",
+      "persona": "manager",
+      "prompt": "Build the full year-end report for 2026.",
+      "expected_tool": "generate_sales_report",
+      "expected_args": {
+        "first_year": 2026
+      },
+      "expected_widget": "task-status",
+      "read_only": false
+    },
+    {
+      "id": "d15",
+      "persona": "manager",
+      "prompt": "How far along is the report?",
+      "expected_tool": "get_report_status",
+      "expected_args": {},
+      "expected_widget": "task-status",
+      "read_only": true
+    },
+    {
+      "id": "d16",
+      "persona": "manager",
+      "prompt": "Which customers have gone quiet?",
+      "expected_tool": "answer_business_question",
+      "expected_args": {
+        "question": "lapsed_customers"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "d17",
+      "persona": "manager",
+      "prompt": "How does revenue split across cities?",
+      "expected_tool": "answer_business_question",
+      "expected_args": {
+        "question": "revenue_by_city"
+      },
+      "expected_widget": null,
+      "read_only": true
+    },
+    {
+      "id": "d18",
+      "persona": "manager",
+      "prompt": "Review Q3 for me with the top products and customers.",
+      "expected_tool": "review_sales_period",
+      "expected_args": {
+        "period": "custom"
+      },
+      "expected_widget": "sales-dashboard",
+      "read_only": true
+    },
+    {
+      "id": "d19",
+      "persona": "manager",
+      "prompt": "How many customers ordered this quarter, compared with last quarter?",
+      "expected_tool": "get_sales_kpis",
+      "expected_args": {
+        "period": "this_quarter"
+      },
+      "expected_widget": "kpi-cards",
+      "read_only": true
+    },
+    {
+      "id": "d20",
+      "persona": "manager",
+      "prompt": "Show orders with RICE-5 in them.",
+      "expected_tool": "list_orders",
+      "expected_args": {
+        "product_sku": "RICE-5"
+      },
+      "expected_widget": "orders-table",
+      "read_only": true
+    }
+  ]
+}
